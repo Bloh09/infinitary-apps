@@ -356099,6 +356099,16 @@ ${FRAME_KEYBOARD_SCRIPT}
     // i18n-exempt: not shown (an error for the card's code)
     "this card has used the camera or microphone, so it sends only on the person's own press in it, once a press"
   );
+  async function captureAnswer(capture, ask2, stillThere) {
+    try {
+      const answer = await capture.ask(ask2);
+      const port = "port" in answer ? answer.port : void 0;
+      if (!stillThere()) port?.close();
+      return { answer, transfer: port ? [port] : [] };
+    } catch (caught) {
+      return { refused: caught instanceof Error ? caught.message : String(caught) };
+    }
+  }
   function heldMessage(spec, message, asked) {
     const needs = messageNeeds(message.type);
     if (needs === "none" || asked) return null;
@@ -369226,20 +369236,10 @@ ${FRAME_KEYBOARD_SCRIPT}
         return;
       }
       if (!this.admit(asker)) return;
-      try {
-        const answer = await capture.ask(ask2);
-        const port = "port" in answer ? answer.port : void 0;
-        if (this.addressed(asker)) this.respond(asker, answer, port ? [port] : []);
-        else port?.close();
-      } catch (caught) {
-        this.refuse(
-          asker,
-          "capability_not_granted",
-          caught instanceof Error ? caught.message : String(caught)
-        );
-      } finally {
-        this.inFlight -= 1;
-      }
+      const given = await captureAnswer(capture, ask2, () => this.addressed(asker) !== void 0);
+      this.inFlight -= 1;
+      if ("refused" in given) this.refuse(asker, "capability_not_granted", given.refused);
+      else this.respond(asker, given.answer, given.transfer);
     }
     /** Tells the document what it may use now, or that the computer's cameras or microphones changed. */
     tellCapture(change) {
