@@ -669,6 +669,31 @@ bedrockUnreachable	host
 bootOffRunAgain		
 bootOffStopRefusedLinux	reason,user	
 bootOffStopRefusedMac	reason,user	
+captureAllow		
+captureAsksBoth		
+captureAsksCamera		
+captureAsksMicrophone		
+captureCallBoth		
+captureCallMicrophone		
+captureClose		
+captureControls		
+captureDictationBoth		
+captureDictationMicrophone		
+captureFreeBoth		
+captureFreeMicrophone		
+captureNotNow		
+captureOnBoth		
+captureOnCamera		
+captureOnMicrophone		
+captureOpening		
+capturePickCamera		
+capturePickMicrophone		
+captureShutManaged		
+captureShutOff		
+captureStop		
+captureStopCard		
+captureTurnOnMicrophone		
+captureUnnamedDevice	number	
 cardAccountSwitchActiveMake	to	
 cardAccountSwitchActiveResumeRoom	to	
 cardAccountSwitchActiveRoom	to	
@@ -1374,6 +1399,12 @@ commandCallToggle
 commandCallToggleWords		
 commandCancel		
 commandCancelWords		
+commandCardsCaptureAllow		
+commandCardsCaptureAllowWords		
+commandCardsCaptureNotNow		
+commandCardsCaptureNotNowWords		
+commandCardsCaptureStop		
+commandCardsCaptureStopWords		
 commandCardsChoice1		
 commandCardsChoice1Words		
 commandCardsChoice2		
@@ -5502,6 +5533,8 @@ refuseFirstMateCannotControl
 refuseFirstMateShownNow		
 refuseInfinitaryCouldNotConfirmHowThisCopy		
 refuseNoCallIsOn		
+refuseNoCaptureIsOn		
+refuseNoCardAsksForCapture		
 refuseNoCardInThisProjectIsPutAside	count	count
 refuseNoCardIsShown		
 refuseNoCardIsShownOrPutAside		

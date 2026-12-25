@@ -75,6 +75,7 @@ import {
 import { startCallChip } from "./callChipWindow";
 import { callsHere } from "./callsHere";
 import { callShare } from "./callsShared";
+import { captures, followLock } from "./capture";
 import { type CardOverlayHost, cardOverlayAbsence, startCardOverlay } from "./cardOverlayWindow";
 import { disableChromiumFeatures } from "./chromiumFeatures";
 import { chooseChromiumPasswordStore } from "./chromiumPasswordStore";
@@ -1341,12 +1342,12 @@ export async function startApp(
       followWindowHiding(() => shell.preferences.get().appearance.privateDetailsShown !== true);
       if (besideRun && starter)
         void moveLoginToCommand(starter, host.presence, commandStart ?? Promise.resolve(true));
-      configurePermissions(
-        session.defaultSession,
-        rendererSource,
-        // A call hears the microphone too, wherever the first mate lives (docs/live-voice.md).
-        () => shell.dictationEnabled() || callsHere.live,
-      );
+      configurePermissions(session.defaultSession, rendererSource, () => ({
+        // A call hears the microphone too, wherever the first mate lives (docs/live-voice.md),
+        // and so does a card the captain allowed (docs/live-prototype-security.md).
+        microphone: shell.dictationEnabled() || callsHere.live || captures.allows("microphone"),
+        camera: captures.allows("camera"),
+      }));
       // A folder that moved to Infinitary, or one a move holds, is never opened
       // here: nothing is started on it (./savedDataRefusal.ts).
       const startOver = resets.withoutFirstMate(secrets?.authentication);
@@ -1518,6 +1519,7 @@ export async function startApp(
       // renderer's own `online` event, which already has a refresh channel.)
       powerMonitor.on("resume", () => shell.resumed());
       powerMonitor.on("suspend", () => shell.suspended());
+      followLock();
       if (windowless) {
         life.started(isDev);
         return;
