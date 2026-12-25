@@ -6,6 +6,7 @@ import {
   observationEvidenceRefRefusal,
 } from "@shared/liveValidation";
 import { RECOVERY_APPROACHES, type RecoveryApproach } from "@shared/recovery";
+import { SHORT_TITLE_MAX, SHORT_TITLE_WORDS } from "@shared/taskTitle";
 import type { WorkTool } from "@shared/workTools";
 import { type Static, Type } from "typebox";
 import { type AppToolWordsMode, appTool, appToolWordsMode } from "../axi/appToolWords";
@@ -223,9 +224,14 @@ const FOLLOWUP_FACTS = {
   blocks_me: Type.Optional(Type.Boolean()),
   test_failure: Type.Optional(Type.Boolean()),
   test_path: Type.Optional(Type.String()),
+};
+
+const READER_FOLLOWUP_PARAMS = Type.Object({
+  ...FOLLOWUP_FOUND,
+  ...FOLLOWUP_FACTS,
   issue: Type.Optional(
     Type.Integer({
-      description: "Unsafe data reader only: the open issue of your project it answers.",
+      description: "The open issue of your project it answers.",
     }),
   ),
   offer: Type.Optional(
@@ -239,9 +245,7 @@ const FOLLOWUP_FACTS = {
       description: "Older word for offer: reproduce or plan.",
     }),
   ),
-};
-
-const READER_FOLLOWUP_PARAMS = Type.Object({ ...FOLLOWUP_FOUND, ...FOLLOWUP_FACTS });
+});
 
 const FOLLOWUP_PARAMS = Type.Object({
   ...FOLLOWUP_FOUND,
@@ -282,8 +286,15 @@ const fileFollowup =
     ),
   });
 
-/** An unsafe data reader is bound the tool with no priority, which the host refuses from it. */
-export function fileFollowupToolFor(mode?: AppToolWordsMode) {
+/**
+ * An unsafe data reader is bound the tool with the offer fields and no
+ * priority; the host refuses each seat the other's.
+ */
+export function fileFollowupToolFor(mode?: AppToolWordsMode): CrewmateTool<
+  typeof FILE_FOLLOWUP_TOOL_NAME,
+  // Named as both: inferred, the two fold into the reader's, and a typed call loses priority.
+  typeof FOLLOWUP_PARAMS | typeof READER_FOLLOWUP_PARAMS
+> {
   const shared = { name: FILE_FOLLOWUP_TOOL_NAME, label: "File follow-up" } as const;
   const tool = crewmateTool({
     ...shared,
@@ -299,11 +310,7 @@ export function fileFollowupToolFor(mode?: AppToolWordsMode) {
   });
   return {
     ...tool,
-    // Typed as both: inferred, the two fold into the reader's, and a typed call loses priority.
-    bind: (
-      delegate: CrewmateToolDelegate,
-    ): ReturnType<typeof tool.bind> | ReturnType<typeof readers.bind> =>
-      (delegate.fenced ? readers : tool).bind(delegate),
+    bind: (delegate) => (delegate.fenced ? readers : tool).bind(delegate),
   };
 }
 
@@ -323,7 +330,11 @@ export const START_PROGRAM_TOOL = crewmateTool({
   description: START_PROGRAM_TOOL_DESCRIPTION,
   parameters: Type.Object({
     title: Type.Optional(Type.String()),
-    short_title: Type.Optional(Type.String({ description: SHORT_TITLE_DESCRIPTION })),
+    short_title: Type.Optional(
+      Type.String({
+        description: `Its name in at most ${SHORT_TITLE_WORDS} words and ${SHORT_TITLE_MAX} chars, in the title's language.`,
+      }),
+    ),
     goal: Type.Optional(Type.String()),
     script: Type.Optional(Type.String()),
     // The script's args: a JSON object, as its shapes read them (args.rounds, args.goal).
