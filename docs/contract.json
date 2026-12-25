@@ -4243,6 +4243,9 @@
                 "choose"
               ]
             },
+            "mergeNotes": {
+              "type": "boolean"
+            },
             "rigor": {
               "anyOf": [
                 {
@@ -7752,6 +7755,9 @@
                   "recommend",
                   "choose"
                 ]
+              },
+              "mergeNotes": {
+                "type": "boolean"
               },
               "rigor": {
                 "anyOf": [
@@ -11306,6 +11312,9 @@
                   "choose"
                 ]
               },
+              "mergeNotes": {
+                "type": "boolean"
+              },
               "rigor": {
                 "anyOf": [
                   {
@@ -11639,6 +11648,9 @@
               "recommend",
               "choose"
             ]
+          },
+          "mergeNotes": {
+            "type": "boolean"
           },
           "rigor": {
             "anyOf": [
@@ -15017,6 +15029,9 @@
               "recommend",
               "choose"
             ]
+          },
+          "mergeNotes": {
+            "type": "boolean"
           },
           "rigor": {
             "anyOf": [
@@ -31060,6 +31075,9 @@
               "choose"
             ]
           },
+          "mergeNotes": {
+            "type": "boolean"
+          },
           "rigor": {
             "anyOf": [
               {
@@ -45190,6 +45208,10 @@
                       "host",
                       "frame"
                     ]
+                  },
+                  "quietMerge": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -52392,6 +52414,10 @@
                       "host",
                       "frame"
                     ]
+                  },
+                  "quietMerge": {
+                    "type": "boolean",
+                    "const": true
                   }
                 },
                 "required": [
@@ -54659,6 +54685,10 @@
                   "host",
                   "frame"
                 ]
+              },
+              "quietMerge": {
+                "type": "boolean",
+                "const": true
               }
             },
             "required": [

@@ -3763,6 +3763,7 @@ pastEndingDuplicate
 pastEndingFirstmateChose	label	
 pastEndingHostWithdrawal		
 pastEndingPutOffByReply		
+pastEndingQuietMerge		
 pastEndingSettledByReply		
 pastEndingTaskRetired		
 pastEndingUnknown		
@@ -8081,6 +8082,8 @@ settingsProjectsIntegrationsDescription
 settingsProjectsIntegrationsNone		
 settingsProjectsIntro		
 settingsProjectsLabel		
+settingsProjectsMergeNotes		
+settingsProjectsMergeNotesDescription		
 settingsProjectsMoveChoose		
 settingsProjectsMoveConfirm		
 settingsProjectsMoveFailed		
