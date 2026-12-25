@@ -348766,13 +348766,13 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       return new OverconstrainedError(answer.constraint || "", answer.message);
     return new DOMException(answer.message, answer.name);
   }
-  // The bridge's own refusal, such as too many asks at once, reads as the standard's.
+  // An ask the host cannot read is the card's own mistake; any other refusal of the bridge's, such as too many asks at once, reads as the standard's.
   function askCapture(payload) {
     return request("capture", { ask: payload }).then(function (answer) {
       if (answer.ok) return answer;
       throw captureRefused(answer);
     }, function (error) {
-      throw new DOMException(error.message, "NotAllowedError");
+      throw error.code === "bad_request" ? new TypeError(error.message) : new DOMException(error.message, "NotAllowedError");
     });
   }
   function sayTrack(source, type) {
@@ -348896,9 +348896,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         };
       });
     }
-    method(MediaDevices.prototype, "getUserMedia", function (own) {
+    method(MediaDevices.prototype, "getUserMedia", function () {
       return function getUserMedia(constraints) {
-        if (!caps.capture) return call(own, this, arguments);
         var payload = { op: "open" };
         var asked = {};
         try {
@@ -348909,6 +348908,8 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
         } catch (error) {
           return Promise.reject(error);
         }
+        // The browser's own call answers a frame like this one with a SecurityError, which no website is given.
+        if (!caps.capture) return Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
         if (asked.camera) payload.camera = asked.camera;
         if (asked.microphone) payload.microphone = asked.microphone;
         return askCapture(payload).then(function (answer) { return openedStream(answer, asked); });
@@ -352575,7 +352576,17 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       post(message);
     });
   }
-${FRAME_CAPTURE_SCRIPT}  window.addEventListener("message", function (event) {
+${FRAME_CAPTURE_SCRIPT}  // A window this page is or made, however deep. A sender gone since has no source, and counts as another's.
+  function ownWindow(source) {
+    for (var at = source; at; at = at.parent) {
+      if (at === window) return true;
+      if (at === at.parent) return false;
+    }
+    return false;
+  }
+  window.addEventListener("message", function (event) {
+    // Another card or a panel wrote to this document: nothing in it may hear that (docs/live-prototype-security.md, "Camera and microphone").
+    if (event.isTrusted && event.source !== parent && !ownWindow(event.source)) event.stopImmediatePropagation();
     if (event.source !== parent) return;
     var data = event.data;
     if (!data || data.fm !== VERSION || typeof data.type !== "string") return;
@@ -353146,7 +353157,7 @@ ${FRAME_KEYBOARD_SCRIPT}
   window.addEventListener("keydown", framePressed, true);
   post({ type: "ready", reuseReads: true });
 })();`;
-  const FRAME_BRIDGE_SHA256 = "sha256-anXw/ztpOsvwcBOBP9QyH1rVDg2wLPlWo1lk2u2RW/Y=";
+  const FRAME_BRIDGE_SHA256 = "sha256-xOZ5Ngy/MizfHb3CUT4kMeuWtfnt/4ide/gzbpk6Xtw=";
   const VOTE_QUESTIONS_MAX = 200;
   const VOTE_OPTIONS_MAX = 64;
   const VOTE_WORD_MAX = 200;

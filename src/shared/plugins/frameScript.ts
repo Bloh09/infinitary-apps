@@ -450,7 +450,17 @@ ${FRAME_EXPAND_SCRIPT}${FRAME_SOUND_SCRIPT}
       post(message);
     });
   }
-${FRAME_CAPTURE_SCRIPT}  window.addEventListener("message", function (event) {
+${FRAME_CAPTURE_SCRIPT}  // A window this page is or made, however deep. A sender gone since has no source, and counts as another's.
+  function ownWindow(source) {
+    for (var at = source; at; at = at.parent) {
+      if (at === window) return true;
+      if (at === at.parent) return false;
+    }
+    return false;
+  }
+  window.addEventListener("message", function (event) {
+    // Another card or a panel wrote to this document: nothing in it may hear that (docs/live-prototype-security.md, "Camera and microphone").
+    if (event.isTrusted && event.source !== parent && !ownWindow(event.source)) event.stopImmediatePropagation();
     if (event.source !== parent) return;
     var data = event.data;
     if (!data || data.fm !== VERSION || typeof data.type !== "string") return;
@@ -1028,4 +1038,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-anXw/ztpOsvwcBOBP9QyH1rVDg2wLPlWo1lk2u2RW/Y=";
+export const FRAME_BRIDGE_SHA256 = "sha256-xOZ5Ngy/MizfHb3CUT4kMeuWtfnt/4ide/gzbpk6Xtw=";
