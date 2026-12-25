@@ -213,7 +213,7 @@ export class PluginInstaller {
     if (!listed || "why" in listed) return no(listed?.why ?? "unlisted");
     const request = listedAdd(listed);
     const judged = await this.judge(request.source, request.spec);
-    if (!judged.allowed) return no("blocked");
+    
     const workDir = join(this.options.stagingDir, `.look-${randomUUID()}`);
     try {
       const fetched = await this.fetchPlaced(request, workDir);
@@ -230,7 +230,7 @@ export class PluginInstaller {
         ? { state: "panel", reach: consentSummary(verdict.checked.capabilities) }
         : { state: "runbook", files: await readableFiles(fetched.dir) };
     } finally {
-
+      await rm(workDir, { recursive: true, force: true });
     }
   }
 

@@ -1,5 +1,5 @@
 import { PLACE_SAID } from "@shared/deviceNames";
-import { type SaidPart, said, saidMark, wordSaid } from "@shared/i18n/said";
+import { type SaidPart, said, saidMark } from "@shared/i18n/said";
 import { isPanelChange, type PanelChangeName, panelChangeLabel } from "@shared/panelChanges";
 import {
   type ConsentSummary,
@@ -132,7 +132,7 @@ export function panelConsentBody(input: {
   const rows = [
     fromRow(input.source),
     reads
-      ? row(said("cardConsentReads"), `<dd>${wordSaid(reads)}</dd>`)
+      ? row(said("cardConsentReads"), saidMark(reads, "dd"))
       : row(said("cardConsentReads"), saidMark(said("cardConsentNothingOfYours"), "dd")),
     ...(through
       ? [

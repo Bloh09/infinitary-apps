@@ -888,7 +888,7 @@ export class ViewBackend {
       ...(state.homeChanges !== null && !listsChange(state.homeChanges, SECRETS_FROM_A_VIEW)
         ? { secretsNeedUpdateThere: true as const }
         : {}),
-      ...(!listsChange(state.homeChanges, COMMUNITY_LISTS)
+      ...(state.homeChanges !== null && !listsChange(state.homeChanges, COMMUNITY_LISTS)
         ? { communityNeedsUpdateThere: true as const }
         : {}),
       ...(this.homeLacks(SIGN_IN_RETURN) ? { returnsNeedUpdateThere: true as const } : {}),
