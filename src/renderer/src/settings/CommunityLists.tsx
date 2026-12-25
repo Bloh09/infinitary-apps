@@ -103,7 +103,6 @@ export function CommunityLists() {
   const list = (kind: Kind, found: Listing[]) => (
     <SharedList
       kind={kind}
-      key={asked.join(" ")}
       rows={found}
       view={view}
       open={open}
@@ -395,7 +394,7 @@ function SharedRow({
         </span>{" "}
         <bdi className="fm-shared-line">{listing.description}</bdi>
       </button>
-      {blocked ? (
+      {blocked && !added ? (
         <PolicyLockedValue>{m.settingsPolicyBlocked()}</PolicyLockedValue>
       ) : added ? (
         <PolicyLockedValue>{m.communityAdded()}</PolicyLockedValue>
