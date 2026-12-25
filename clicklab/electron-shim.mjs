@@ -7,5 +7,5 @@ class LabBrowserWindow extends electron.BrowserWindow {
   }
 }
 export const BrowserWindow = offscreen ? LabBrowserWindow : electron.BrowserWindow;
-export const { app, clipboard, nativeImage, net, session } = electron;
+export const { app, clipboard, nativeImage, net, session, webFrameMain } = electron;
 export default electron;
