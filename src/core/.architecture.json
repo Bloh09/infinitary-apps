@@ -2316,7 +2316,7 @@
     {
       "from": "homeMove",
       "to": "placed",
-      "why": "finds and ends the git a stopped app left copying a project"
+      "why": "ends git a stopped app left copying, and lists or removes what moves set aside"
     },
     {
       "from": "dispatcher",
@@ -2852,11 +2852,6 @@
       "from": "homeMove",
       "to": "tasks",
       "why": "hands over tasks, their placements and stops, and names each kept job under the computer it runs on"
-    },
-    {
-      "from": "homeMove",
-      "to": "placed",
-      "why": "asks each computer that runs work which folders moves set aside there, and to remove one"
     },
     {
       "from": "dispatcher",
