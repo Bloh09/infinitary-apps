@@ -36,31 +36,39 @@ async function main() {
   } as never);
   const win = BrowserWindow.getAllWindows().at(-1);
   if (!win) throw new Error("no window");
-  const rounds = Number(process.env.LAB_ROUNDS ?? 25);
-  for (const site of ["same", "other"] as const) {
-    for (const wait of [0, 100, 300, 1000]) {
+  const rounds = Number(process.env.LAB_ROUNDS ?? 20);
+  const say = (js: string) => win.webContents.executeJavaScript(js);
+  // Chromium slows a window that is never shown once its page has drawn many frames that change it.
+  const slow = async () => {
+    await say("window.gap=0;let last=0,n=0;const draw=(now)=>{document.body.style.opacity=n++%2?1:.9;if(last)gap=now-last;last=now;requestAnimationFrame(draw)};requestAnimationFrame(draw);0");
+    const end = Date.now() + 25_000;
+    while (Date.now() < end && !((await say("gap")) > 500)) await sleep(200);
+    return Math.round(await say("gap"));
+  };
+  for (const pace of ["full", "slowed"] as const) {
+    for (const wait of [0, 25, 100, 300, 600, 1500]) {
       let lost = 0;
+      let slowedPages = 0;
       const took: number[] = [];
+      const firsts: number[] = [];
       for (let i = 0; i < rounds; i++) {
-        // Another site's page starts in a process of its own.
-        const host = site === "other" && i % 2 ? "localhost" : "127.0.0.1";
-        const loaded = await page.load(`http://${host}:${port}/${site}-${wait}-${i}`);
+        if (pace === "slowed" && (await slow()) > 500) slowedPages++;
+        const loaded = await page.load(`http://127.0.0.1:${port}/${pace}-${wait}-${i}`);
         if (!loaded.ok) throw new Error(`load failed ${JSON.stringify(loaded)}`);
         const node = (await page.nodes()).find((n) => n.name === "Buy" && n.target);
         if (!node?.target) throw new Error("no button");
         if (wait) await sleep(wait);
-        // As the core's own click: measure the control, then press it.
         const box = await page.box(node.target);
         if (!box) throw new Error("no box");
         const started = performance.now();
         await page.click({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
         took.push(performance.now() - started);
-        await sleep(150);
-        const got = await win.webContents.executeJavaScript("got");
-        if (got !== 1) lost++;
+        await sleep(pace === "slowed" ? 1200 : 150);
+        if ((await say("got")) !== 1) lost++;
+        firsts.push(await say("first"));
       }
-      took.sort((a, b) => a - b);
-      log(`CLICKLAB ${LABEL} site=${site} wait=${wait} lost=${lost}/${rounds} click median=${took[Math.floor(rounds / 2)]?.toFixed(0)}ms max=${took.at(-1)?.toFixed(0)}ms`);
+      const mid = (list: number[]) => [...list].sort((x, y) => x - y)[Math.floor(rounds / 2)]?.toFixed(0);
+      log(`CLICKLAB ${LABEL} pace=${pace} wait=${wait} lost=${lost}/${rounds} click median=${mid(took)}ms first frame median=${mid(firsts)}ms slowed before the load=${slowedPages}`);
     }
   }
   page.close();

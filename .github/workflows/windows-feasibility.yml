@@ -5,14 +5,15 @@ permissions:
   contents: read
 jobs:
   lab:
-    name: Manual request · click lab (${{ matrix.os }}; ${{ matrix.variant }})
+    name: Manual request · click lab (${{ matrix.os }}; ${{ matrix.variant }}; ${{ matrix.copy }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025, macos-15]
+        os: [ubuntu-24.04]
         variant: [batch, before]
+        copy: [1, 2, 3]
     defaults:
       run:
         shell: bash
@@ -28,10 +29,35 @@ jobs:
       - if: runner.os == 'Linux'
         uses: ./.github/actions/linux-desktop
       - env:
-          LAB_ROUNDS: "25"
+          LAB_ROUNDS: "20"
         run: |
           if [ "${{ matrix.variant }}" = before ]; then cp clicklab/pageProtocol.before.txt src/main/host/pageProtocol.ts; fi
           echo "overlay lines: $(grep -c '"Overlay.enable"' src/main/host/pageProtocol.ts || true)"
           export LAB_EVIDENCE="$PWD/lab-evidence"; mkdir -p "$LAB_EVIDENCE"
           bad=0; clicklab/run.sh 0 0 || bad=1
           tail -n 5 "$LAB_EVIDENCE"/*.stderr.txt; exit $bad
+  whole:
+    name: Manual request · whole file (${{ matrix.os }}; ${{ matrix.copy }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04]
+        copy: [1, 2, 3]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: 3578b8455241903a3e49743461016f52b8cd7db4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile --ignore-scripts && node node_modules/electron/install.js && (node scripts/generate-messages.ts --compiled || true)
+      - if: runner.os == 'Linux'
+        uses: ./.github/actions/linux-desktop
+      - run: node scripts/vitest-run.ts src/main/host/chrome/chromeEngine.integration.test.ts
