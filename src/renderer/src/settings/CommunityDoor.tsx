@@ -13,7 +13,7 @@ export function CommunityDoor({ to }: { to: "community-runbooks" | "community-pa
     <Button
       size="sm"
       variant="secondary"
-      onClick={() => useShellStore.setState(settingsPlaceState({ section: "community", item: to }))}
+      onClick={() => useShellStore.setState(settingsPlaceState({ section: "community" }))}
     >
       {m.commandSettingsCommunity()}
     </Button>
