@@ -15,6 +15,7 @@ import {
 } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { encodeClaudeProjectDir } from "../claude/claudeTranscript";
+import { TASK_SEARCH_FILE } from "../paths";
 
 /** The old home's staging folder for a move, with its mark; set aside with the record once answered. */
 export const HOME_MOVING = "home-moving";
@@ -312,11 +313,17 @@ export function hashFile(
 
 export const MOVED_AWAY_DIR = "moved-away";
 
+/** Deletes the word index beside a record that leaves `userData`: it holds that record's words, and an index is made again from any record. */
+function dropWordIndex(userData: string): void {
+  for (const suffix of ["", ...DATABASE_SIDECARS])
+    rmSync(join(userData, `${TASK_SEARCH_FILE}${suffix}`), { force: true });
+}
+
 /**
  * Sets the record in `userData` aside once the first mate moved away from
  * it, so nothing here opens it again: every record root, with what SQLite
- * kept beside its databases, goes under `moved-away/<move>/`. Nothing is
- * deleted. Answers where it went.
+ * kept beside its databases, goes under `moved-away/<move>/`. Nothing but
+ * the word index, made again from any record, is deleted. Answers where it went.
  */
 export function setAsideRecord(
   userData: string,
@@ -334,6 +341,7 @@ export function setAsideRecord(
       renameSync(each, to);
     }
   }
+  dropWordIndex(userData);
   return aside;
 }
 
@@ -388,6 +396,7 @@ export function removePlaced(userData: string, also: readonly string[] = []): vo
     for (const each of [at, ...DATABASE_SIDECARS.map((suffix) => `${at}${suffix}`)])
       rmSync(each, { recursive: true, force: true });
   }
+  dropWordIndex(userData);
 }
 
 export { toRecordPath };
