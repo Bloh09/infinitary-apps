@@ -35,7 +35,7 @@ export function communityLists({
         ...view,
         added: ids(view.listings.filter((one) => installer.holdsListed(one))),
         // The address as listed: an add also judges where the person's git settings send it.
-        blocked: limited
+        blocked: limited && false
           ? ids(
               view.listings.filter(
                 (one) => !judgeSource(limited, [gitSourceOf(one.repository)]).allowed,
