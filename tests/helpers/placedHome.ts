@@ -703,6 +703,10 @@ export function startPlacedHome(options: {
           placed: (record, due, files, filesOnly) =>
             placed.deleteOutside(record, due, files, filesOnly),
           setAside: homeSetAsideWords(paths.userData, devices, options.pairing(), now),
+          outputs: {
+            computers: () => ["", ...placed.cleaningOutputs()],
+            tasks: () => tasks.list(),
+          },
           runs: { rewrite: () => 0 },
           inbox: { rewrite: (scrub) => inbox.rewritePending(scrub) },
           now,
