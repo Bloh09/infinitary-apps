@@ -459,7 +459,7 @@ ${FRAME_CAPTURE_SCRIPT}  // A window this page is or made, however deep. A sende
     return false;
   }
   window.addEventListener("message", function (event) {
-    // Another card or a panel wrote to this document: nothing in it may hear that (docs/live-prototype-security.md, "Camera and microphone").
+    // Another card or a panel wrote to this document: nothing in it may hear that, so this listens in the capture phase, ahead of the document's own (docs/live-prototype-security.md, "Camera and microphone").
     if (event.isTrusted && event.source !== parent && !ownWindow(event.source)) event.stopImmediatePropagation();
     if (event.source !== parent) return;
     var data = event.data;
@@ -696,7 +696,7 @@ ${FRAME_CAPTURE_SCRIPT}  // A window this page is or made, however deep. A sende
       // The window's choice on personal details rides with its look (FRAME_PRIVATE_SCRIPT).
       privateSet(data.private);
     }
-  });
+  }, true);
   var fm = {
     version: VERSION,
     get theme() { return theme; },
@@ -1038,4 +1038,4 @@ ${FRAME_KEYBOARD_SCRIPT}
  * to the script moves it: re-pin it in the same change, or
  * frameBridgeHash.test.ts fails and every frame's CSP blocks the script.
  */
-export const FRAME_BRIDGE_SHA256 = "sha256-xOZ5Ngy/MizfHb3CUT4kMeuWtfnt/4ide/gzbpk6Xtw=";
+export const FRAME_BRIDGE_SHA256 = "sha256-GL/8Qtjt8loxtozAwIUPOdQagA0etefh37JNAqh95BQ=";
