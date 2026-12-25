@@ -329054,7 +329054,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     }
     return `My ${year}`;
   }
-  const MESSAGES$1 = {
+  const MESSAGES = {
     accountsAntigravityBusy,
     accountsAntigravityEnded,
     accountsAntigravityInstallFirst,
@@ -345856,7 +345856,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
     return a && Object.keys(a).length ? { m, a } : { m };
   }
   function isMessage(name) {
-    return Object.hasOwn(MESSAGES$1, name);
+    return Object.hasOwn(MESSAGES, name);
   }
   function fillOf(value) {
     if (typeof value === "string" || typeof value === "number") return value;
@@ -345880,7 +345880,7 @@ Set the \`cycles\` parameter to \`"ref"\` to resolve cyclical schemas with defs.
       if (filled === void 0) return void 0;
       input2[blank] = filled;
     }
-    const word = MESSAGES$1[fact.m];
+    const word = MESSAGES[fact.m];
     return word(input2);
   }
   // @__NO_SIDE_EFFECTS__
@@ -356039,7 +356039,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     const name = src.slice(prefix.length);
     return parseCardDataFileName(name) ? name : void 0;
   }
-  const REQUESTS = {
+  const REQUEST_NEEDS = {
     action: "press",
     // A read's words and the store's keys go to the first mate's computer.
     subscribe: "press",
@@ -356050,7 +356050,7 @@ ${FRAME_KEYBOARD_SCRIPT}
     data: "none",
     capture: "none"
   };
-  const MESSAGES = {
+  const MESSAGE_NEEDS = {
     // The card's unsent answers are kept on the first mate's computer and shown on the person's others.
     answers: "held",
     draft: "press",
@@ -356092,8 +356092,8 @@ ${FRAME_KEYBOARD_SCRIPT}
     // Words the window searches for the person's own find.
     "find-text": "none"
   };
-  const requestNeeds = (verb) => REQUESTS[verb];
-  const messageNeeds = (type) => MESSAGES[type];
+  const requestNeeds = (verb) => REQUEST_NEEDS[verb];
+  const messageNeeds = (type) => MESSAGE_NEEDS[type];
   const NO_CAPTURE = "this frame has no camera or microphone";
   const HELD_REQUEST = (
     // i18n-exempt: not shown (an error for the card's code)
