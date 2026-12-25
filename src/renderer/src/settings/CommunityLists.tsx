@@ -103,6 +103,7 @@ export function CommunityLists() {
   const list = (kind: Kind, found: Listing[]) => (
     <SharedList
       kind={kind}
+      key={asked.join(" ")}
       rows={found}
       view={view}
       open={open}
@@ -344,7 +345,7 @@ function SharedRow({
         setError(refusalWords(answer.why));
         onChanged();
       } else if (answer.state === "added") onChanged();
-      else await bringForward(answer.cardId);
+      else if (here.current) await bringForward(answer.cardId);
     } catch {
       setError(m.communityWhyUnfetched());
     } finally {

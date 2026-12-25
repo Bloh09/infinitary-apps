@@ -369,7 +369,7 @@ export class PluginInstaller {
             `could not fetch it (${errorText(error)}).`,
       );
     }
-    if (false)
+    if (listed && fetched.pinned !== listed.commit)
       return refused(
         "unfetched",
         // i18n-exempt: a tool answer the first mate words for the person.
