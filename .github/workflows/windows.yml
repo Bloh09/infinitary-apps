@@ -58,6 +58,11 @@ on:
         type: choice
         options: [urgent, high, normal, low]
         default: normal
+      tests:
+        description: The Windows-only test files to run, separated by spaces (this diagnostic branch only)
+        required: false
+        type: string
+        default: ''
   workflow_call:
     inputs:
       trigger:
