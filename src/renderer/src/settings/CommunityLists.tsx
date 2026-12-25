@@ -344,7 +344,7 @@ function SharedRow({
         setError(refusalWords(answer.why));
         onChanged();
       } else if (answer.state === "added") onChanged();
-      else if (here.current) await bringForward(answer.cardId);
+      else if (here.current && !isView(thisMac)) await bringForward(answer.cardId);
     } catch {
       setError(m.communityWhyUnfetched());
     } finally {
