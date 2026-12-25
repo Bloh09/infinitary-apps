@@ -254,7 +254,7 @@ function SharedList({
       `[data-shared-item="${CSS.escape(next.current)}"] button`,
     );
     next.current = null;
-    if (row) focusWithRing(row);
+    
   });
   const name = kind === "runbook" ? m.communityRunbooks() : m.communityPanels();
   return (
@@ -394,7 +394,7 @@ function SharedRow({
         </span>{" "}
         <bdi className="fm-shared-line">{listing.description}</bdi>
       </button>
-      {false ? (
+      {blocked ? (
         <PolicyLockedValue>{m.settingsPolicyBlocked()}</PolicyLockedValue>
       ) : added ? (
         <PolicyLockedValue>{m.communityAdded()}</PolicyLockedValue>

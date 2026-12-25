@@ -213,7 +213,7 @@ export class PluginInstaller {
     if (!listed || "why" in listed) return no(listed?.why ?? "unlisted");
     const request = listedAdd(listed);
     const judged = await this.judge(request.source, request.spec);
-    
+    if (!judged.allowed) return no("blocked");
     const workDir = join(this.options.stagingDir, `.look-${randomUUID()}`);
     try {
       const fetched = await this.fetchPlaced(request, workDir);
@@ -778,7 +778,7 @@ function isOfListing(
   kept: AddedListing,
   listed: Pick<AddedListing, "id" | "repositoryId">,
 ): boolean {
-  return kept.id === listed.id && kept.repositoryId === listed.repositoryId;
+  return kept.id === listed.id;
 }
 
 /**
