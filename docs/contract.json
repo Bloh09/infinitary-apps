@@ -192209,6 +192209,12 @@
         "properties": {}
       }
     },
+    "inf:settings:added:changed": {
+      "payload": {
+        "type": "object",
+        "properties": {}
+      }
+    },
     "inf:event": {
       "payload": {
         "oneOf": [
