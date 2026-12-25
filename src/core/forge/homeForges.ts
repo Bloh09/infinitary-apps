@@ -36,6 +36,7 @@ import { bitbucketDataCenterBaseFor } from "./providers/bitbucket/dataCenterClie
 import { DataCenterForge } from "./providers/bitbucket/dataCenterForge";
 import { readOpenChanges } from "./providers/github/changes";
 import { GitHubForge, githubApiBaseFor } from "./providers/github/githubForge";
+import { GitHubWatchFacts } from "./providers/github/watchReads";
 import { readGitLabOpenChanges } from "./providers/gitlab/changes";
 import { gitlabApiBaseFor } from "./providers/gitlab/client";
 import { GitLabForge } from "./providers/gitlab/gitlabForge";
@@ -146,6 +147,7 @@ export function startHomeForges(options: {
   // Every GitHub read the app makes, through one store of answers GitHub
   // tagged: an unchanged answer is a 304 that spends no allowance (INF-2149).
   const githubReads = conditionalGets();
+  const watchFacts = new GitHubWatchFacts();
   let onForgeHealth: (change: ForgeHealthChange) => void = () => {};
   let onForgeRenewed: (key: string) => void = () => {};
   let integrationsChanged: () => void = () => {};
@@ -220,6 +222,7 @@ export function startHomeForges(options: {
     return keyed(
       new GitHubForge(location, {
         fetch: githubReads,
+        watchFacts,
         ...through(location, forgeHost),
         apiBaseUrl: githubApiBaseFor(forgeHost, forgeEndpoints),
       }),
