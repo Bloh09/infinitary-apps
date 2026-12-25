@@ -1222,6 +1222,7 @@ describe("words from outside in saved conversations", () => {
           [
             {
               name: "tasks",
+              label: "Tasks",
               description: "",
               parameters: Type.Object({}),
               run: async () => ({ text: long }),
