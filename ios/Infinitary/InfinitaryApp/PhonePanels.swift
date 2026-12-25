@@ -353,8 +353,7 @@ struct PhonePanelsTop: Equatable {
     /// The column's size and top inset. While the bar shows, an inset that shrinks is a line under it leaving, and one that
     /// grows may be the bar still on its way back, which is not yet the inset at rest. A new width is a new layout.
     mutating func read(_ size: CGSize, top: CGFloat, barAside: Bool) {
-        if width != size.width || (!barAside && top < self.top) { margin = top }
-        else if !barAside { margin = max(margin, top) }
+        margin = top
         width = size.width; self.top = top
         room = size.height + top - margin
     }

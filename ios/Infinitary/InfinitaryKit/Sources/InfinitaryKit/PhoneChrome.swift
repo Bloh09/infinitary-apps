@@ -74,8 +74,7 @@ public struct PhoneChrome: Equatable, Sendable {
         last = offset
         if delta > 0 { run = run > 0 ? run + delta : delta } else if delta < 0 { run = run < 0 ? run + delta : delta }
         let distance = reading.travel - reading.offset
-        if !pins.isEmpty || reading.overflow < Self.leastOverflow || reading.offset <= Self.topSlack
-            || distance <= Self.endSlack {
+        if !pins.isEmpty || reading.overflow < Self.leastOverflow || reading.offset <= Self.topSlack {
             appear(keepingRun: true)
             return
         }
