@@ -243,10 +243,10 @@ async function readFolder(
 
 /**
  * Whether the folders set aside beside this work folder are the work run's to
- * clean: a first mate that lives there has its own app do it, and one
- * arriving is moving them now.
+ * clean and to check (`setAsideOnWork`): a first mate that lives there has its
+ * own app do it, and one arriving is moving them now.
  */
-async function cleansSetAside(workDir: string): Promise<boolean> {
+export async function cleansSetAside(workDir: string): Promise<boolean> {
   if (basename(workDir) !== "work" || arriveUnderWay(workDir)) return false;
   return access(join(dirname(workDir), "firstmate.db")).then(
     () => false,

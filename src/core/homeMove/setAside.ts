@@ -15,10 +15,11 @@ import { hostPlatform } from "../platform";
 import { sizeOf } from "../tasks/taskLeftovers";
 import { keptRoot } from "../tasks/taskStops";
 import { atUtilityQos } from "../utilityQos";
-import { arriveNeeds, arriveUnderWay } from "./arriving";
+import { arriveNeeds } from "./arriving";
 import { repairHandedOver, repairNeeds } from "./handOverRepair";
 import { joinNeeds } from "./joinHere";
 import { signInsNeed } from "./leavingSignIns";
+import { cleansSetAside } from "./outsideWordsSetAside";
 import { pendingNeeds } from "./pendingMove";
 import { HOME_MOVING, MOVED_AWAY_DIR } from "./record";
 
@@ -34,8 +35,8 @@ const WORK_DIR = "work";
  * In a set-aside work folder, what a person asked to keep: working files
  * (docs/task-retention.md, "Keeping working files longer") and background
  * jobs (docs/leftover-programs.md, "A job the captain asked to keep"). A
- * hand-over has set both aside with the work, so a copy here can be the only
- * one.
+ * hand-over sets the files aside with the work, and one by an earlier version
+ * set the jobs' folders aside too, so a copy here can be the only one.
  */
 const ASKED_TO_KEEP = ["kept-files", keptRoot("tasks")];
 
@@ -263,10 +264,8 @@ export function setAsideOnWork(options: {
     basename(options.dataDir) === WORK_DIR && !(await pathExists(join(homeData, "firstmate.db")));
   // A first mate that left before its own look at the clones leaves nobody else to take it, and
   // its folder would stay needed for good. One arriving here looks at its own start.
-  void tells()
-    .then((here) => {
-      if (here && !arriveUnderWay(options.dataDir)) return repairHandedOver(homeData, options.log);
-    })
+  void cleansSetAside(options.dataDir)
+    .then((cleans) => (cleans ? repairHandedOver(homeData, options.log) : undefined))
     .catch((error: unknown) =>
       // i18n-exempt: a line of the work log, never shown
       options.log(`the clones a move set aside here were not looked at: ${String(error)}`),
