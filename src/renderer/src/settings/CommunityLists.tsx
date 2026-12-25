@@ -56,7 +56,7 @@ const openPage = (url: string) => void window.infinitary.app.openExternal(url).c
 
 export function CommunityLists() {
   const thisMac = useShellStore((s) => s.thisMac);
-  const older = isView(thisMac) && thisMac.communityNeedsUpdateThere === true;
+  const older = isView(thisMac) && thisMac.contact !== "in-reach";
   const [view, setView] = useState(lastView);
   const [asking, setAsking] = useState(!older);
   const [failed, setFailed] = useState(false);
@@ -134,7 +134,6 @@ export function CommunityLists() {
         onKeyDown={(event) => {
           if (event.key !== "Escape" || words === "" || event.nativeEvent.isComposing) return;
           event.preventDefault();
-          event.stopPropagation();
           setWords("");
         }}
       />

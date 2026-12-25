@@ -230,7 +230,7 @@ export class PluginInstaller {
         ? { state: "panel", reach: consentSummary(verdict.checked.capabilities) }
         : { state: "runbook", files: await readableFiles(fetched.dir) };
     } finally {
-      await rm(workDir, { recursive: true, force: true });
+
     }
   }
 
