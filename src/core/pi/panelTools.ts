@@ -96,7 +96,7 @@ export const LINT_PANEL_TOOL = crewmateTool({
   parameters: Type.Object({
     id: Type.Optional(
       Type.String({
-        description: "The extension's directory name",
+        description: "The extension's directory name; omit to lint everything you changed",
       }),
     ),
   }),
@@ -113,7 +113,7 @@ export function placePanelToolFor(mode?: AppToolWordsMode) {
     parameters: Type.Object({
       id: Type.Optional(
         Type.String({
-          description: "The extension's directory name",
+          description: "The extension's directory name; omit to place everything you changed",
         }),
       ),
     }),
