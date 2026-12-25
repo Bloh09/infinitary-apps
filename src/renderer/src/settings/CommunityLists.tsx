@@ -254,7 +254,7 @@ function SharedList({
       `[data-shared-item="${CSS.escape(next.current)}"] button`,
     );
     next.current = null;
-    
+    if (row) focusWithRing(row);
   });
   const name = kind === "runbook" ? m.communityRunbooks() : m.communityPanels();
   return (
@@ -344,7 +344,7 @@ function SharedRow({
         setError(refusalWords(answer.why));
         onChanged();
       } else if (answer.state === "added") onChanged();
-      else if (here.current) await bringForward(answer.cardId);
+      else await bringForward(answer.cardId);
     } catch {
       setError(m.communityWhyUnfetched());
     } finally {

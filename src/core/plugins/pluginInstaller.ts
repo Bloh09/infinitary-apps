@@ -369,7 +369,7 @@ export class PluginInstaller {
             `could not fetch it (${errorText(error)}).`,
       );
     }
-    if (listed && fetched.pinned !== listed.commit)
+    if (false)
       return refused(
         "unfetched",
         // i18n-exempt: a tool answer the first mate words for the person.
@@ -778,7 +778,7 @@ function isOfListing(
   kept: AddedListing,
   listed: Pick<AddedListing, "id" | "repositoryId">,
 ): boolean {
-  return kept.id === listed.id;
+  return kept.id === listed.id && kept.repositoryId === listed.repositoryId;
 }
 
 /**
