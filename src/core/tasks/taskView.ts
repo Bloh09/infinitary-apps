@@ -324,7 +324,7 @@ export function viewOf(
       gateCard !== null ||
       (open && decision !== null) ||
       deadBlocker);
-  const filing = crewFilingStateOf(record, crewFilingOrigin(record, graph) !== undefined, () =>
+  const filing = crewFilingStateOf(record, crewFilingOrigin(record, graph), () =>
     options.tasks.starts.stoppedByCaptain(record),
   );
   const view = withMoves({
