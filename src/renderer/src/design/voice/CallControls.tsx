@@ -410,7 +410,7 @@ export function CallChip({
         style={style}
       >
         <span className="call-dot" aria-hidden="true" />
-        <CallTimer liveAt={call.liveAt} />
+        <Elapsed since={call.liveAt} data-call-timer="" />
         {word !== null && <span className="call-words">{word}</span>}
       </div>
     );

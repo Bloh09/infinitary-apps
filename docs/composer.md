@@ -397,7 +397,12 @@ The window losing focus ends a press too, so a right ⌘+Tab to another app reco
 Off disables the picker but keeps its key, leaves key events alone, and changes the hint to "message your first mate".
 The computer keeps the key, switch and whether it has already asked for microphone access in `dictation.json` beside `models/` (`ComputerDictation`).
 Its local core keeps them while running, even beside a command or while the window shows another first mate; with no local core the shell keeps them itself.
-Off discards capture and pending transcription, hides voice notices, and denies microphone access in the main process, except to a window while it holds a call with the first mate (`docs/live-voice.md`, "Audio") or a card's allowed capture (`docs/live-prototype-security.md`, "Camera and microphone").
+Off discards capture and pending transcription,
+hides voice notices,
+and denies microphone access in the main process,
+except to a window while it holds a call with the first mate (`docs/live-voice.md`,
+"Audio") or a card's allowed capture (`docs/live-prototype-security.md`,
+"Camera and microphone").
 While a call is on, the dictation key dictates nothing: it mutes and unmutes the call (`docs/live-voice.md`, "Mute").
 The downloaded model stays; an already-running download finishes quietly. macOS retains any permission previously given.
 A computer with no graphics card its speech library can run on has no dictation: the hint reads "message your first mate" and the key does nothing, as on a Mac without WebGPU (`docs/architecture.md` section 8, "Where speech runs").
