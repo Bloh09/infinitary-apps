@@ -78,6 +78,8 @@ export type {
   ForgeRuleset,
   ForgeSkipMerge,
   MergeAnswer,
+  WatchedChecks,
+  WatchedRun,
 } from "./forge";
 export {
   allowanceResetOf,
