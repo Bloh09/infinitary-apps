@@ -1267,6 +1267,13 @@ export const workOrders = {
       /** Only `files` are due: the conversation is neither read nor let go of (`outside-files-stay.md`). */
       filesOnly: z.literal(true).optional(),
       /**
+       * Whether the home knows of due words in the Antigravity program's own
+       * store, which goes whole then, or when the text there holds some;
+       * absent from a home that cannot open the conversation anew
+       * (`antigravity-store-goes.md`).
+       */
+      store: z.boolean().optional(),
+      /**
        * The conversation it lets go of is not opened again there; the
        * answer says `reopen`, and the home opens it (`reattach-only-open.md`).
        */
@@ -1280,6 +1287,8 @@ export const workOrders = {
       stays: z.array(z.string().regex(HANDOVER_FILE_NAME)).max(1024).optional(),
       /** With `holdReopen`: the conversation was let go of, for the home to open again. */
       reopen: z.literal(true).optional(),
+      /** The Antigravity program's own store went, so its conversation starts over at its next open. */
+      storeWent: z.literal(true).optional(),
     }),
   },
   /**

@@ -40,6 +40,7 @@ export {
   dueRule,
   removeSavedFiles,
   rewrite as rewriteOutsideData,
+  storeDue,
   textFilesUnder,
   writeDue as writeDueOutsideData,
 } from "./outsideDataFiles";
