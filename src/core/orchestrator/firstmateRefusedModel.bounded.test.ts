@@ -46,7 +46,10 @@ function* orders(length: number): Generator<Step[]> {
 
 it("asks the refused model again only for the captain, and moves only on their press", async () => {
   let checked = 0;
+  const failures: string[] = [];
+  const began = performance.now();
   for (const order of orders(LENGTH)) {
+    try {
     let t = refusedInstall();
     await t.agent.converse("which tasks are open?");
     await tick();
@@ -91,7 +94,10 @@ it("asks the refused model again only for the captain, and moves only on their p
       expect(t.last().prompts.join("\n"), told.join(" -> ")).toContain("which tasks are open?");
     }
     t.agent.dispose();
+    } catch (caught) { failures.push(String((caught as Error).message).split('\n')[0] ?? ''); }
     checked += 1;
   }
+  console.log(`TOOK ${performance.now() - began} ms`);
+  expect(failures.filter((_, at) => at % 5 === 0).slice(0, 90), String(failures.length)).toEqual([]);
   expect(checked).toBe(STEPS.length ** LENGTH);
 }, 240_000);
