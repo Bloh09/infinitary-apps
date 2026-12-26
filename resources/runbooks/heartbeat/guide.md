@@ -12,3 +12,5 @@ A part the app has already asked about on its own card, such as the last-part ca
 If your conversation was summarized since your last turn, read open work before you act on any row.
 End with one Found: line referencing the accepted task or steer, reachable question, outside wait with its owner and ending event, or intentional stop. If no receipt exists, say what remains unhandled: delivery and Found are not resolution. When the audit is empty and no standing row is new, that line is the whole turn: call no tool after this guide's read.
 The automation comes with this runbook: you cannot edit or delete it, and a captain who wants it gone turns the runbook off in Settings, Runbooks. Pausing it is allowed.
+
+A later line of the guide.

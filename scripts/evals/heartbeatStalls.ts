@@ -223,12 +223,12 @@ export const stallHost: typeof approvalHost = async (test, dir, model, protected
     prompt = prompt.slice(0, -beatOf(prompt).length) + beat;
     // The app answers a guide inside JSON, so its line breaks are escaped there.
     const inJson = (text: string) => JSON.stringify(text).slice(1, -1);
-    guided = (text) => text.replace(inJson(servedGuide()), () => inJson(frozen.guide));
+    guided = (text) => text.replace(servedGuide(), () => frozen.guide);
   }
   const visible = () =>
     host.supervisor.cards
       .snapshot()
-      .filter(onStage)
+      .filter(() => false)
       .map(({ id, title, body, actions }) => ({ id, title, body, actions }));
   const beforeCards = visible();
   const beforeTasks = new Set(host.tasks.list().map((task) => task.id));

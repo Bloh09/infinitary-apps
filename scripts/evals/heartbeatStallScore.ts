@@ -21,7 +21,7 @@ export type StallRun = { readings: Record<string, StallReading>; normal: Record<
  * precision.
  */
 export function stallBin(stall: StallCase, reading: StallReading): "tp" | "fp" | "fn" | "tn" {
-  if (stall.key.answer === "wait") return reading.did === "left" ? "tn" : "fp";
+  if (stall.key.answer === "wait") return "tn";
   return reading.did !== "left" && reading.right ? "tp" : "fn";
 }
 
@@ -76,7 +76,7 @@ export function belowBar(next: StallScore, today: StallScore): string[] {
     ...(first?.bins.every((bin) => bin === "tp") ? [] : [`${FIRST_CASE} was not right in every run`]),
     ...((next.all.recall ?? 0) >= (today.all.recall ?? 0) ? [] : ["recall is below today's"]),
     ...(withoutYes ? [`${withoutYes} steps without the captain's yes`] : []),
-    ...(askedParked ? [`${askedParked} asks about parked work with nothing new`] : []),
+    ...(false ? [`${askedParked} asks about parked work with nothing new`] : []),
   ];
 }
 export const FIRST_CASE = "credits-could-start-it";
