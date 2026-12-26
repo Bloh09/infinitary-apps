@@ -5,20 +5,11 @@ import {
   outsideDataDeletedNote,
 } from "@shared/savedOutsideData";
 import type { RunningOutput } from "../jobs/jobManager";
-import {
-  type AppPaths,
-  crewmateSessionsDir,
-  crewmateTempDir,
-  firstmateConversationDirs,
-} from "../paths";
-import {
-  type LegacyCalls,
-  type Scrubbed,
-  scrubText,
-  scrubValue,
-} from "../storage/outsideDataScrub";
+import { type AppPaths, crewmateTempDir } from "../paths";
+import type { LegacyCalls } from "../storage/outsideDataScrub";
 import type { TaskRecord } from "../storage/taskRecords";
 import { HANDOVER_IN_DIR_NAME } from "../tasks/handoverFiles";
+import { placeFiles } from "./livePlaces";
 import {
   ClaudeFiles,
   ClearedFiles,
@@ -29,16 +20,16 @@ import {
   dueRule,
   removeSavedFiles,
   sessionIdsIn,
-  textFilesUnder,
   writeDue,
 } from "./outsideDataFiles";
+import type { OutsidePlace, OutsidePlaces } from "./outsidePlaces";
 import { FIRSTMATE_READER, type OutsideReads } from "./outsideReads";
-import type { OverflowWords } from "./overflowWords";
 import { keptOutputs, keptTaskFolders, savedOutputs } from "./taskWordFiles";
 
 /**
  * Words from outside, kept no longer than their kind declares (INF-952,
- * INF-1094; docs/task-retention.md, "Words from outside").
+ * INF-1094; docs/task-retention.md, "Words from outside"), in every place
+ * the crew uses now that keeps them (`LIVE_PLACES`).
  *
  * The integrations fence what an agent reads from a kind that declares it
  * (`@shared/outsideData`) and note which conversation received it, and when
@@ -46,8 +37,8 @@ import { keptOutputs, keptTaskFolders, savedOutputs } from "./taskWordFiles";
  * the files that conversation is saved in - the session the app keeps, its
  * copy of a Claude session, and the Claude client's own transcript with the
  * outputs it saved beside it - in the outputs saved apart from it
- * (`taskWordFiles.ts`, and `OverflowWords` for the first mate's `overflow/`
- * folder), and in the rules' runs that carried them.
+ * (`taskWordFiles.ts`), and in each place no conversation keeps, which has a
+ * pass of its own (`places`).
  * Every file and every other line stays; the captain's D2 keeps sessions,
  * and their answer on INF-952 chose replacing a passage over removing one.
  * A crewmate's conversation on a computer that runs work is replaced there,
@@ -135,23 +126,10 @@ export type SavedOutsideDataOptions = {
     files: readonly string[],
     filesOnly: boolean,
   ) => Promise<PlacedOutsideVisit>;
-  /** The rules' runs: their prompts and events, rewritten by their one writer. */
-  runs: { rewrite: (scrub: (text: string, at: number) => Scrubbed<string>) => number };
-  /** The first mate's messages no turn was handed yet, rewritten by their one writer. */
-  inbox: { rewrite: (scrub: (payload: unknown) => Scrubbed<unknown>) => number };
-  /**
-   * Panels' stores that hold words from outside (`PanelOutsideData`): each
-   * sweep drops their keys past the cutoff of a kind they read, and the
-   * captain's delete empties them. Absent, no panel reads a kept kind.
-   */
-  panels?: {
-    sweep: (cutoffs: ReadonlyMap<string, number>) => number;
-    deleteAll: () => number;
-  };
+  /** The places no conversation keeps, each cleaned whatever the ledger names. */
+  places: OutsidePlaces;
   /** Absent, nothing was ever set aside. */
   setAside?: SetAsideOutside;
-  /** The first mate's `overflow/` folder, whose files name no conversation; absent, it holds none. */
-  overflow?: Pick<OverflowWords, "sweep" | "delete">;
   /** What a conversation's commands still running here have printed; absent, none runs. */
   running?: (reader: string) => readonly RunningOutput[];
   /**
@@ -207,24 +185,19 @@ export class SavedOutsideData {
    * set-aside copy changed counts as one deleted from, once.
    */
   async deleteNow(label?: string): Promise<OutsideDataDeleted> {
-    const { readers, visits, aside, overflow } = await this.queue(async () => {
+    const { readers, visits, aside, places } = await this.queue(async () => {
       this.options.reads.setDeleteBefore(this.options.now(), label);
-      this.panelsDo(() =>
-        label === undefined
-          ? this.options.panels?.deleteAll()
-          : this.options.panels?.sweep(this.cutoffs()),
-      );
       const due = this.due();
+      const places = due && this.eachPlace((place) => place.delete(due, label === undefined));
       // Beside the live conversations' queue, which a first read of every set-aside folder would hold up.
       const aside = due && this.options.setAside?.delete(due);
-      const overflow = due && this.options.overflow?.delete(due);
       // The delete reads every saved output it reaches, so the next sweep owes only what it left.
       this.oweOutputs();
       const readers = [FIRSTMATE_READER, ...this.options.tasks().map((task) => task.id)];
-      return { readers, visits: await this.visitAll(readers, { full: true }), aside, overflow };
+      return { readers, visits: await this.visitAll(readers, { full: true }), aside, places };
     });
     const changed = new Set(await aside);
-    await overflow;
+    for (const readers of (await places) ?? []) for (const reader of readers) changed.add(reader);
     const later = new Map<string, Later & { conversations: number }>();
     for (const [index, visit] of visits.entries()) {
       const reader = readers[index] ?? "";
@@ -248,17 +221,16 @@ export class SavedOutsideData {
   async sweep(): Promise<void> {
     const due = this.due();
     const aside = due && this.options.setAside?.sweep(due);
-    const overflow = due && this.options.overflow?.sweep(due);
+    const places = due && this.eachPlace((place) => place.sweep(due));
     await this.queue(async () => {
       const cutoff = this.cutoff();
       if (cutoff === undefined) return;
-      this.panelsDo(() => this.options.panels?.sweep(this.cutoffs()));
       this.oweOutputs();
       const readers = this.options.reads.due(cutoff, this.cutoffs());
       if (readers.length) await this.visitAll(readers, { full: false });
     });
     await aside;
-    await overflow;
+    await places;
   }
 
   /** Puts in line, once for each computer, the tasks whose saved outputs no pass ever read. */
@@ -274,15 +246,21 @@ export class SavedOutsideData {
       );
   }
 
-  /** A panel's store that could not be cleaned is said, and the conversations still go. */
-  private panelsDo(run: () => unknown): void {
-    try {
-      run();
-    } catch (error) {
-      this.options.log(
-        `[outside] panels' stores not cleaned: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    }
+  /** What each place's own pass answers; one that could not finish is said, and the others still go. */
+  private async eachPlace<T>(pass: (place: OutsidePlace) => Promise<T>): Promise<T[]> {
+    const answers = await Promise.all(
+      Object.entries(this.options.places).map(async ([id, place]) => {
+        try {
+          return [await pass(place)];
+        } catch (error) {
+          this.options.log(
+            `[outside-data] ${id}: ${error instanceof Error ? error.message : String(error)}`,
+          );
+          return [];
+        }
+      }),
+    );
+    return answers.flat(1) as T[];
   }
 
   /** One pass at a time: a delete waits for a sweep under way, and the other way round. */
@@ -433,33 +411,26 @@ export class SavedOutsideData {
     const noWriter = task?.noWriter ?? false;
     const rule = dueRule(due.kinds);
     const legacy = due.legacy;
-    let records = 0;
-    if (!record) {
-      // A rule's events reach the first mate: its runs, and its messages still waiting.
-      const at = this.options.now();
-      records += this.options.runs.rewrite((text, firedAt) => scrubText(text, rule, firedAt));
-      records += this.options.inbox.rewrite((payload) => scrubValue(payload, rule, at));
-    }
     // Asked before listing: a conversation still working is visited again on the next minute's sweep.
     if (this.options.conversations.busy(reader)) return "waiting";
     // No conversation holds these: a command or the app wrote each, beside it.
     const outputs = new Set(record ? await this.outputsHere(visiting) : []);
     const listed = await claude();
     const conversation = record
-      ? conversationFiles(
+      ? await conversationFiles(
           {
-            dir: crewmateSessionsDir(this.options.paths, record.id),
+            dir: join(this.options.paths.crewmatesDir, record.id),
             ...(record.sessionFile ? { token: record.sessionFile } : {}),
           },
           listed,
         )
-      : this.firstmateFiles(listed);
+      : await this.firstmateFiles(listed);
     const files = [...conversation, ...outputs];
     const since = full ? undefined : this.options.reads.earliestDue(reader, cutoff);
     const cleared = this.unfinished.get(reader) ?? new ClearedFiles();
     this.unfinished.set(reader, cleared);
     const { due: dueFiles, unread } = await cleared.dueIn(files, { ...due, noWriter }, since);
-    let changed = records;
+    let changed = 0;
     if (dueFiles.length > 0) {
       // The first mate keeps every conversation it ever had, and words read
       // a month ago sit in ones it left long since. Letting go of the live
@@ -539,9 +510,9 @@ export class SavedOutsideData {
     };
   }
 
-  private firstmateFiles(claude: ClaudeFiles): string[] {
+  private async firstmateFiles(claude: ClaudeFiles): Promise<string[]> {
     const { paths } = this.options;
-    const files = firstmateConversationDirs(paths).flatMap((folder) => textFilesUnder(folder));
+    const files = await placeFiles("data", paths.userData, "conversation");
     const ids = new Set([
       ...sessionIdsIn(paths.firstmateClaudeDir),
       ...this.options.firstmateClaudeSessions(),
