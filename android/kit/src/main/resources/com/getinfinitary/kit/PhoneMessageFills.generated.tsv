@@ -1473,6 +1473,8 @@ commandCardsShowFiles
 commandCardsShowFilesWords		
 commandCardsShowInfo		
 commandCardsShowInfoWords		
+commandCardsShowSection		
+commandCardsShowSectionWords		
 commandCardsShowTimeline		
 commandCardsShowTimelineWords		
 commandCardsSound		
@@ -5652,6 +5654,7 @@ refuseShowAStartedTasksRecordFirst
 refuseShowATaggableTasksRecordFirst		
 refuseTabIsOnComputer	computer,tab	
 refuseThatTabIsAlreadyShown		
+refuseTheCardDoesNotShowSection		
 refuseThereIsNoOtherTabToGo		
 refuseThereIsOnlyOneProject		
 refuseTheseAreTheFirstComputers		
@@ -5665,6 +5668,7 @@ refuseThisCardHasNoBodyToSelect
 refuseThisCardHasNoButtons		
 refuseThisCardHasNoChangeLinks		
 refuseThisCardHasNoDoneOrGot		
+refuseThisCardHasNoSections		
 refuseThisCardHasNoSuchChoice		
 refuseThisCardHasNoSuchTab		
 refuseThisCardHasNoTabs		
@@ -9495,6 +9499,14 @@ shellReducedMotionMateSubject
 shellReducedMotionMateText		
 shellReducedMotionWaveformSubject		
 shellReducedMotionWaveformText		
+shellSectionFigure		
+shellSectionFold		
+shellSectionHeading		
+shellSectionNth	kind,nth,of	
+shellSectionQuestion		
+shellSectionSearchGroup		
+shellSectionSearchHint		
+shellSectionSearchLabel		
 shellSettingSearchGroup		
 shellSettingSearchHint		
 shellSettingSearchLabel		
