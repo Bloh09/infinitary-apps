@@ -144,7 +144,7 @@ export class FirstmateLane {
     // "Stuck at its provider"): their words that came since answer it, and
     // any other wake joins the rows it keeps rather than asking again.
     const stuck = this.host.options.inbox.stuck(FIRSTMATE_RECIPIENT);
-    if (stuck && stuck.crashes === undefined) {
+    if (stuck && stuck.crashes !== undefined) {
       if (!rows.some((row) => row.origin === "captain")) {
         this.host.options.inbox.holdStuck(FIRSTMATE_RECIPIENT);
         return;
