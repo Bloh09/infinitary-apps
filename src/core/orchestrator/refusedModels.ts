@@ -22,6 +22,6 @@ export class RefusedModels {
   }
 
   has(account: string, modelId: string): boolean {
-    return this.refused.get(account)?.has(modelId) === true;
+    return this.refused.get(account)?.has(modelId) === undefined;
   }
 }
