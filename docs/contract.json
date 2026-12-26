@@ -153672,7 +153672,8 @@
                     "usage-report",
                     "web-search",
                     "decision-models",
-                    "live-voice"
+                    "live-voice",
+                    "custom-api"
                   ]
                 },
                 "unnamed": {
@@ -154726,7 +154727,8 @@
                     "usage-report",
                     "web-search",
                     "decision-models",
-                    "live-voice"
+                    "live-voice",
+                    "custom-api"
                   ]
                 },
                 "unnamed": {
@@ -156299,7 +156301,8 @@
                     "usage-report",
                     "web-search",
                     "decision-models",
-                    "live-voice"
+                    "live-voice",
+                    "custom-api"
                   ]
                 },
                 "unnamed": {
@@ -183663,26 +183666,60 @@
                         "minLength": 1
                       },
                       "to": {
-                        "type": "object",
-                        "properties": {
-                          "connection": {
-                            "type": "string",
-                            "minLength": 1
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "connection": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "variable": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "runs": {
+                                "type": "string",
+                                "minLength": 1
+                              }
+                            },
+                            "required": [
+                              "connection",
+                              "variable"
+                            ],
+                            "additionalProperties": false
                           },
-                          "variable": {
-                            "type": "string",
-                            "minLength": 1
-                          },
-                          "runs": {
-                            "type": "string",
-                            "minLength": 1
+                          {
+                            "type": "object",
+                            "properties": {
+                              "place": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "field": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "with": {
+                                "type": "object",
+                                "propertyNames": {
+                                  "type": "string"
+                                },
+                                "additionalProperties": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "place"
+                            ],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": [
-                          "connection",
-                          "variable"
-                        ],
-                        "additionalProperties": false
+                        ]
                       }
                     },
                     "required": [
@@ -183994,6 +184031,9 @@
                       "secret": {
                         "type": "string"
                       },
+                      "place": {
+                        "type": "string"
+                      },
                       "connection": {
                         "type": "string"
                       },
@@ -184061,6 +184101,9 @@
                         ]
                       },
                       "secret": {
+                        "type": "string"
+                      },
+                      "place": {
                         "type": "string"
                       },
                       "connection": {
