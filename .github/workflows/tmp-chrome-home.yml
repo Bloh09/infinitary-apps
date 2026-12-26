@@ -1,0 +1,43 @@
+name: tmp-chrome-home
+on:
+  push:
+    branches: [tmp/chrome-home-leftover]
+permissions:
+  contents: read
+concurrency:
+  group: tmp-chrome-home
+  cancel-in-progress: true
+jobs:
+  probe:
+    name: Branch push · Chrome scratch home probe (Mac)
+    runs-on: macos-15
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: Application Support/firstmate
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          path: Application Support/firstmate
+      - uses: ./Application Support/firstmate/.github/actions/pnpm
+        with:
+          working-directory: Application Support/firstmate
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: ./Application Support/firstmate/.github/actions/node-headers
+      - run: pnpm install --frozen-lockfile
+        env:
+          NPM_PACKAGE_CONFIG_NODE_GYP_NODEDIR: ${{ env.INFINITARY_NODE_HEADERS }}
+      - run: |
+          node -v; sysctl -n hw.ncpu; "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --version
+          ls -la ~/Library/Application\ Support/Google /Library/Application\ Support/Google || true
+      - name: First start, idle
+        if: ${{ !cancelled() }}
+        env: { LEAK_ROUNDS: "4", LEAK_BURNERS: "0" }
+        run: pnpm test src/main/host/chrome/zzLeak.integration.test.ts
+      - name: Busy
+        if: ${{ !cancelled() }}
+        env: { LEAK_ROUNDS: "16", LEAK_BURNERS: "6" }
+        run: pnpm test src/main/host/chrome/zzLeak.integration.test.ts
