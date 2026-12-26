@@ -1241,7 +1241,7 @@ async function buildServices(
   notifyFirstmate = (wake, origin) => firstmate.notifyOp(wake, origin);
   homePersonal.attachFirstmate((wake) => firstmate.notifyOp(wake, "agent"));
   // A call with the first mate (docs/live-voice.md): its voice, its key and its bridge to the turn.
-  const { liveVoice, calls } = openHomeCalls({
+  const { liveVoice, voiceSamples, calls } = openHomeCalls({
     build: host.app,
     settings,
     keys: integrationKeys,
@@ -1656,6 +1656,7 @@ async function buildServices(
     leftovers: leftoverPrograms,
     webSearchKeys,
     liveVoice,
+    voiceSamples,
     calls,
     images,
     forgeChanges: forges.changes,
