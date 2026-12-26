@@ -1,0 +1,71 @@
+name: Windows feasibility observations
+
+# Opt-in investigation, not Windows support and not a release/merge gate.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-feasibility-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  observe:
+    name: Manual request · Windows feasibility observations (${{ matrix.part }})
+    runs-on: windows-2025
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [keep]
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Observe a start Windows holds back
+        timeout-minutes: 20
+        run: Set-ExecutionPolicy -Scope Process Bypass -Force; ./src/core/lab/held.ps1 -Part ${{ matrix.part }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: windows-feasibility-${{ matrix.part }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 1
+          if-no-files-found: error
+  observe-11:
+    name: Manual request · Windows feasibility observations (Windows 11, ${{ matrix.part }})
+    runs-on: shell-pc-win11
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        part: [keep, return, stop, beside, update-missing, update-mute]
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Observe a start Windows holds back
+        timeout-minutes: 20
+        run: Set-ExecutionPolicy -Scope Process Bypass -Force; ./src/core/lab/held.ps1 -Part ${{ matrix.part }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: windows-11-feasibility-${{ matrix.part }}
+          path: ${{ runner.temp }}/evidence
+          retention-days: 1
+          if-no-files-found: error
