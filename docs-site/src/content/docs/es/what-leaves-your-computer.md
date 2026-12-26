@@ -152,6 +152,7 @@ Cada computadora tiene su propia tecla de dictado, su propio interruptor y su pr
 Una llamada es la única vez que tu voz sale de tu computadora.
 Mientras dura una llamada que iniciaste, lo que dices, el título, el texto y las opciones de la tarjeta que tienes delante, y las respuestas habladas de tu primer oficial van al modelo de voz en vivo que elegiste, con tu propio inicio de sesión o tu clave: a xAI para Grok Voice, a Google para Gemini, a OpenAI para GPT-Live y GPT-Realtime, a Amazon para Nova Sonic, o a OpenRouter, que los pasa a xAI.
 Elegir un modelo también hace una breve llamada de prueba, que envía palabras fijas, no tu voz.
+**Escuchar**, en los ajustes de la voz, también envía palabras fijas, no tu voz, y solo la primera vez con cada voz y ritmo.
 No se envía nada hasta que aceptas la pantalla de aprobación de ese proveedor en Configuración → **Inteligencia** → **Voz en vivo**.
 Una llamada desde tu teléfono o tableta envía tu voz a tu computadora por la misma conexión que el resto de su trabajo ([Tus otras computadoras y tu teléfono](#your-other-computers-and-your-phone)), y tu computadora la reenvía.
 Infinitary guarda como texto en tu computadora las palabras oídas y dichas, y nunca guarda el sonido.
