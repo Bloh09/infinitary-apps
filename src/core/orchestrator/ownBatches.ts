@@ -1,6 +1,7 @@
 import { setImmediate as nextTurn } from "node:timers/promises";
 import {
   BATCH_BRANCH_PREFIX,
+  type BatchChange,
   type BatchesView,
   type BatchHoldRow,
   type BatchSendBack,
@@ -147,6 +148,13 @@ export function createOwnBatches(owners: {
     }
     return "checking" as const;
   };
+  /** Every version the task under a change pushed: the change may have been built on any of them. */
+  const parentVersions = (change: BatchChange): string[] => {
+    const builtOn = tasks.graph.startedOn(tasks.get(change.taskId));
+    if (!builtOn) return [];
+    const pushed = tasks.changeFor(builtOn.task.id)?.versions ?? [];
+    return [...new Set([builtOn.head, ...pushed.map((version) => version.head)])];
+  };
   const batches = new Batches({
     repos: owners.repos,
     forgeFor,
@@ -232,13 +240,10 @@ export function createOwnBatches(owners: {
       const builtOn = tasks.graph.startedOn(tasks.get(change.taskId));
       const merged = builtOn ? TaskGraph.mergedAt(builtOn.task) : undefined;
       if (!builtOn || !merged) return undefined;
-      // Every version that task pushed: the change may have been built on any of them.
-      const pushed = (tasks.changeFor(builtOn.task.id)?.versions ?? []).map(
-        (version) => version.head,
-      );
-      const versions = [...new Set([builtOn.head, ...pushed])].filter((head) => head !== merged);
+      const versions = parentVersions(change).filter((head) => head !== merged);
       return { versions, landed: builtOn.task.delivery?.mergeAuthorization?.receipt?.sha };
     },
+    parentVersions,
     story: async (member, forge) => {
       const { story, region } = await owners.presentations.batchRegion(
         member.taskId,
