@@ -167,8 +167,16 @@ const SEAT_PROGRAM_TOOLS: ReadonlySet<string> = new Set([
  * The slash commands the checked custom agent names, and nothing more: the
  * program's own agent, which it falls back to when it cannot load the custom
  * one, also names its default components and skills (`goal`, `browser`, ...).
+ * Covers both agy 1.5.20 (`plan`, `grill-me`, `learn`) and agy 1.5.31+/1.6.4+
+ * (`compact`, `plan`, `learn`, `usage`).
  */
-const SEAT_COMMANDS: ReadonlySet<string> = new Set(["plan", "grill-me", "learn"]);
+const SEAT_COMMANDS: ReadonlySet<string> = new Set([
+  "compact",
+  "plan",
+  "grill-me",
+  "learn",
+  "usage",
+]);
 
 /**
  * What the seat sends a new conversation before any work, cancelled at the

@@ -522,6 +522,18 @@ describe("the first mate's seat on Antigravity", () => {
     expect(run.prompts()).toEqual([]);
   });
 
+  it("accepts the commands agy 1.6.4 names for the seat's custom agent", async () => {
+    const run = setUp({
+      version: "1.6.4",
+      commands: ["compact", "plan", "learn", "usage"],
+      turns: [[{ say: "Hello." }, { usage: USAGE }]],
+    });
+    const session = await run.start();
+    await session.prompt("Hi.");
+    expect(run.openings()).toHaveLength(1);
+    expect(run.prompts()).toHaveLength(1);
+  });
+
   it("refuses a program that fell back to its own agent before sending any of the captain's words", async () => {
     const run = setUp({
       commands: FALLBACK_COMMANDS,
