@@ -415,6 +415,10 @@ activityMadePicture	path
 activityPanelLinesLabel		
 activitySearchedWebWith	query,source	
 attachCancelled	name	
+authorStoryEarlier		
+authorStoryPictureMissing		
+authorStoryTitle	handle	
+authorStoryUnchecked	handle	
 automationDaysEveryDay		
 automationDaysFridays		
 automationDaysMondays		
