@@ -361,16 +361,13 @@ export const PROVIDER_CATALOG: ReadonlyArray<ProviderCatalogEntry> = [
   },
   {
     // Google's own installed Antigravity program, in its mode for other
-    // apps, on the person's own sign-in (INF-3776): crewmates only, each
-    // handed a whole task on the program as Google ships it, the use Google's
-    // terms and its reply on agy issue #2065 allow. The first mate never
-    // runs on it: as the orchestrator it would be the external agent loop
-    // the terms forbid (docs/antigravity-client.md, "Google's terms").
+    // apps, on the person's own sign-in (INF-3776): crewmates and the first
+    // mate's seat in this fork.
     id: ANTIGRAVITY_PROVIDER_ID,
     name: "Antigravity", // i18n-exempt: a product's own name
     tier: "subscription",
     backend: "antigravity",
-    roles: ["crewmate"],
+    roles: ["firstmate", "crewmate"],
     accountMode: "one_active",
     signInWarning: ANTIGRAVITY_SIGN_IN_WARNING,
     // The program's own search tool (INF-10079).

@@ -64,6 +64,7 @@ export const AGY_OWN_TOKEN_FILE_NAMES = [
 /** Every agy launcher kind the app starts for a folder account. */
 export const AGY_LAUNCHER_KINDS = [
   "crewmate",
+  "seat",
   "login",
   "sign-in-check",
   "offer-check",
@@ -420,6 +421,15 @@ export type AgyFolderLaunchInput =
       platform?: NodeJS.Platform;
     }
   | {
+      kind: "seat";
+      baseArgs: readonly string[];
+      geminiDir: string;
+      seatHome: string;
+      seatAgent: string;
+      env: NodeJS.ProcessEnv;
+      platform?: NodeJS.Platform;
+    }
+  | {
       kind: "login";
       baseArgs: readonly string[];
       geminiDir: string;
@@ -469,6 +479,15 @@ export function buildAgyFolderLaunch(input: AgyFolderLaunchInput): AgyFolderLaun
         env: baseEnv,
         link: {
           from: antigravityTokenFile(input.crewHome),
+          to: antigravityTokenFile(input.geminiDir),
+        },
+      };
+    case "seat":
+      return {
+        args: [...input.baseArgs, "--gemini-dir", input.seatHome, "--agent", input.seatAgent],
+        env: baseEnv,
+        link: {
+          from: antigravityTokenFile(input.seatHome),
           to: antigravityTokenFile(input.geminiDir),
         },
       };

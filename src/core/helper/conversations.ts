@@ -11,7 +11,7 @@ import { CLAUDE_PROVIDER_ID, CODEX_PROVIDER_ID, GROK_PROVIDER_ID } from "@shared
 import type { PlacedSpec } from "@shared/work";
 import type { Questions } from "../../../worker-environments/drivers/container/runtimes.ts";
 import { checkMissingLogin } from "../accounts/loginMissing";
-import { ANTIGRAVITY_CONTROL_PROFILE } from "../antigravity/session";
+import { ANTIGRAVITY_CREW_PROFILE } from "../antigravity/session";
 import { computerSizeStandIn } from "../browser/browserLimit";
 import { resolvePlacedClaudePolicyFixture } from "../claude/claudeAccess";
 import { claudeReportingDeps } from "../claude/claudeCostPolicy";
@@ -486,7 +486,7 @@ export async function startConversations(options: {
     factories: (options.watchFactories ?? ((factories) => factories))({
       antigravity: {
         backend: "antigravity",
-        controlProfile: ANTIGRAVITY_CONTROL_PROFILE,
+        controlProfile: ANTIGRAVITY_CREW_PROFILE,
         open: async (spec) => {
           const factory = (await options.accounts?.())?.antigravitySessions;
           if (!factory) throw new Error(noSignInHere(ANTIGRAVITY_PROVIDER_ID));

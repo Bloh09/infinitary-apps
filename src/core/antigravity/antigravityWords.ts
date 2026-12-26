@@ -8,6 +8,12 @@ import * as m from "@shared/i18n/messages.generated";
  */
 export const AGY_OLDEST_SERVED = [1, 5, 1] as const;
 
+/**
+ * The oldest program the first mate's seat runs on: 1.5.20 is the version
+ * its custom agent, its tool config and its steer were checked on, signed in.
+ */
+export const AGY_SEAT_OLDEST = [1, 5, 20] as const;
+
 /** What a failed or refused session says, read when said so it speaks the current language. */
 export const ANTIGRAVITY_WORDS = {
   get missing() {
@@ -18,6 +24,16 @@ export const ANTIGRAVITY_WORDS = {
       here: m.placeThisComputer(),
       version: AGY_OLDEST_SERVED.join("."),
     });
+  },
+  get oldSeat() {
+    return m.accountsAntigravityTooOld({
+      here: m.placeThisComputer(),
+      version: AGY_SEAT_OLDEST.join("."),
+    });
+  },
+  get notIsolated() {
+    // i18n-exempt: fork first-mate seat isolation refusal
+    return `The Antigravity on ${m.placeThisComputer()} offered your first mate tools Infinitary did not give it, so Infinitary stopped the turn. Update Antigravity, then try again.`;
   },
   get noTools() {
     return m.accountsAntigravityNoTools({ here: m.placeThisComputer() });

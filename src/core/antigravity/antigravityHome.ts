@@ -5,6 +5,7 @@ import type { ModelCheck, ModelCheckOutcome } from "@shared/modelCheck";
 import type { QuotaSnapshotView } from "@shared/quota";
 import type { AntigravityMoved } from "@shared/signIns";
 import type { ServedModels } from "../models/servedModels";
+import type { AppPaths } from "../paths";
 import type { AccountVault } from "../pi/accountVault";
 import type { PushedQuotaStore } from "../quota/pushedQuota";
 import type { QuotaService } from "../quota/quotaService";
@@ -191,9 +192,14 @@ export class AntigravityHome {
    * The crewmates' session factory: a changed offer re-reads that account's
    * list, and each turn's start and end pace the allowance's working reads.
    */
-  sessions(clientVersion: string, served: Pick<ServedModels, "refresh">): SessionFactory {
+  sessions(
+    clientVersion: string,
+    served: Pick<ServedModels, "refresh">,
+    paths?: Pick<AppPaths, "firstmateAntigravityDir">,
+  ): SessionFactory {
     return createAntigravitySessionFactory({
       clientVersion,
+      ...(paths ? { seatHome: paths.firstmateAntigravityDir } : {}),
       accountFolder: (accountId) => this.folderOf(accountId),
       ...(this.standIns.launch ? { launch: this.standIns.launch } : {}),
       ...(this.standIns.home ? { home: this.standIns.home } : {}),

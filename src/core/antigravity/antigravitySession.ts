@@ -59,15 +59,17 @@ import {
   unlinkAntigravityToken,
 } from "./antigravityFolder";
 import { antigravityCrewHome } from "./antigravityHomes";
+import { ANTIGRAVITY_SEAT_AGENT, writeSeatHome } from "./antigravitySeatHome";
 import { antigravityInstructionsText } from "./antigravityInstructions";
 import { currentModelOf, promptBlocks, updatedModelChoice } from "./antigravityPrompts";
 import { AntigravityRecord } from "./antigravityRecord";
-import { AGY_OLDEST_SERVED, ANTIGRAVITY_WORDS } from "./antigravityWords";
+import { AGY_OLDEST_SERVED, AGY_SEAT_OLDEST, ANTIGRAVITY_WORDS } from "./antigravityWords";
 import { CrewGate, writeCrewHooks } from "./crewHooks";
 import { agyCut, agyFieldGuide, agyNotEnabled } from "./toolBudget";
 
+export { ANTIGRAVITY_SEAT_AGENT } from "./antigravitySeatHome";
 export { ANTIGRAVITY_WINDOWS_SHELL } from "./antigravityInstructions";
-export { AGY_OLDEST_SERVED, ANTIGRAVITY_WORDS } from "./antigravityWords";
+export { AGY_OLDEST_SERVED, AGY_SEAT_OLDEST, ANTIGRAVITY_WORDS } from "./antigravityWords";
 
 /**
  * One Antigravity crewmate's conversation, run by the Antigravity program
@@ -105,14 +107,52 @@ export { AGY_OLDEST_SERVED, ANTIGRAVITY_WORDS } from "./antigravityWords";
  * the account.
  */
 
-/** A steer waits for the next turn: nothing proved one into a running crewmate's turn. */
+/**
+ * The longest tool answer the program hands its model whole, in bytes.
+ */
+export const ANTIGRAVITY_TOOL_ANSWER_WHOLE = 9_000;
+
+/** The seat's control profile: native steer into a running turn. */
 export const ANTIGRAVITY_CONTROL_PROFILE: ControlProfile = {
-  steer: "followup-queue",
+  steer: "native",
   interruptGranularity: "turn",
   quotaEvents: false,
   backgroundWork: "client",
   failureSignals: "text",
+  toolAnswerWhole: ANTIGRAVITY_TOOL_ANSWER_WHOLE,
 };
+
+/** A crewmate's profile: its steer waits for the next turn. */
+export const ANTIGRAVITY_CREW_PROFILE: ControlProfile = {
+  ...ANTIGRAVITY_CONTROL_PROFILE,
+  steer: "followup-queue",
+};
+
+/**
+ * The tools the checked custom agent keeps beside the app's own, all on the
+ * app's tool server or idle.
+ */
+const SEAT_PROGRAM_TOOLS: ReadonlySet<string> = new Set([
+  "list_resources",
+  "read_resource",
+  "manage_task",
+]);
+
+/**
+ * The slash commands the checked custom agent names, and nothing more.
+ * Covers both agy 1.5.20 (`plan`, `grill-me`, `learn`) and agy 1.5.31+/1.6.4+
+ * (`compact`, `plan`, `learn`, `usage`).
+ */
+const SEAT_COMMANDS: ReadonlySet<string> = new Set([
+  "compact",
+  "plan",
+  "grill-me",
+  "learn",
+  "usage",
+]);
+
+// i18n-exempt: served to the model's conversation, never shown
+const SEAT_OPENING = "Infinitary is opening this conversation. There is nothing to answer.";
 
 /**
  * How long each exchange that opens a conversation may wait for the
@@ -182,6 +222,8 @@ export type AntigravitySessionDeps = {
   now?: () => number;
   /** The home the person's own instructions and skills are read from; this user's by default. */
   home?: string;
+  /** The first mate seat's isolated `--gemini-dir` folder (`paths.firstmateAntigravityDir`). */
+  seatHome?: string;
   /**
    * Returns the `.gemini` folder for a folder-isolated Antigravity account, or
    * undefined for a legacy terminal account.
@@ -240,6 +282,13 @@ type Live = {
    */
   reportsContext?: boolean;
 };
+type Sent = {
+  steer?: { text: string; read: boolean };
+  answered: boolean;
+  taken?: boolean;
+  answer?: unknown;
+};
+
 type Running = {
   kind: "running";
   resolve: () => void;
@@ -257,6 +306,10 @@ type Running = {
   started: Set<string>;
   /** The conversation the turn's prompt went to, once sent. */
   live?: Live;
+  /** Prompts sent in this turn, in order: the turn's own, then any steers. */
+  sent: Sent[];
+  /** Steers that arrived before the turn's own prompt went out. */
+  queued: { text: string; images?: SessionImage[] }[];
   /** Usage the turn's answer reported. */
   usage?: FmUsage;
   /** Model requests this turn: its first, and one after each round of tool answers. */
@@ -277,7 +330,7 @@ export const defaultAgyLaunch: AgyLaunch = (env) => {
 
 export class AntigravitySession implements ModelSession {
   get controlProfile(): ControlProfile {
-    return ANTIGRAVITY_CONTROL_PROFILE;
+    return this.seat ? ANTIGRAVITY_CONTROL_PROFILE : ANTIGRAVITY_CREW_PROFILE;
   }
   private id: string | undefined;
   private live: Live | undefined;
@@ -292,6 +345,8 @@ export class AntigravitySession implements ModelSession {
   /** The model the owner was last told of. */
   private said: string | undefined;
   private opened: Reasoning | undefined;
+  private thinking: { choice: ThinkingChoice; value?: string } | undefined;
+  private wantedThinking: ThinkingLevel | undefined;
   private instructions: ServedInstructions | undefined;
   /** The instructions the conversation holds already: a fresh one holds none. */
   private instructionsHeld = false;
@@ -316,6 +371,12 @@ export class AntigravitySession implements ModelSession {
          * `config_option_update`), in the same wire order as `models`.
          */
         levels: Map<string, ThinkingChoice | undefined>;
+        /** The slash commands each conversation's agent named, by conversation (`openSeat`). */
+        commands: Map<string, string[]>;
+        /** The conversations the program did any work in during startup. */
+        worked: Set<string>;
+        /** Wakes `openSeat` once the program names commands or starts work. */
+        heard?: (sessionId: string) => void;
       }
     | undefined;
   private loading = false;
@@ -354,7 +415,7 @@ export class AntigravitySession implements ModelSession {
    * new or reopened.
    */
   static async open(spec: SessionSpec, deps: AntigravitySessionDeps): Promise<AntigravitySession> {
-    if (spec.shape.turns !== "rolling" || spec.builtins === "none") {
+    if (spec.shape.turns !== "rolling" || (spec.builtins === "none" && !deps.seatHome)) {
       throw new Error(ANTIGRAVITY_WORDS.noOneShot);
     }
     const record = spec.shape.record;
@@ -382,6 +443,11 @@ export class AntigravitySession implements ModelSession {
       throw caught;
     }
     return session;
+  }
+
+  /** The first mate's seat: the app's tools alone, as the program's custom agent. */
+  private get seat(): boolean {
+    return this.spec.builtins === "none";
   }
 
   private get openWaitMs(): number {
@@ -436,6 +502,8 @@ export class AntigravitySession implements ModelSession {
         read: false,
         ended: new Set(),
         started: new Set(),
+        sent: [],
+        queued: [],
         requests: 1,
         afterTool: false,
         streamed: 0,
@@ -446,10 +514,22 @@ export class AntigravitySession implements ModelSession {
     });
   }
 
-  /** Held for the next turn, and given back undelivered (`takeUndeliveredSteers`). */
-  steer(text: string, _images?: SessionImage[]): Promise<void> {
+  /**
+   * On the seat, into the running turn as another prompt (`native`). One
+   * that arrives before the turn's own prompt went out follows it at once;
+   * a crewmate's, one with no turn running, and one the turn did not end
+   * well after are given back undelivered (`takeUndeliveredSteers`).
+   */
+  steer(text: string, images?: SessionImage[]): Promise<void> {
     if (this.life !== "open") return Promise.reject(new Error(ANTIGRAVITY_WORDS.ended));
-    this.held.push(text);
+    const turn = this.turn;
+    if (!this.seat || turn.kind !== "running" || turn.cancel) {
+      this.held.push(text);
+    } else if (!turn.live) {
+      turn.queued.push({ text, images });
+    } else {
+      this.sendSteer(turn, turn.live, text, images);
+    }
     return Promise.resolve();
   }
 
@@ -459,8 +539,10 @@ export class AntigravitySession implements ModelSession {
     return held;
   }
 
-  /** A crewmate's level is fixed when its conversation opens; only the first mate asks per turn. */
-  setThinkingLevel(_level: ThinkingLevel): void {}
+  /** The level the next turn runs at, when the spec asked for per-turn thinking. */
+  setThinkingLevel(level: ThinkingLevel): void {
+    if (this.spec.thinking.perTurn) this.wantedThinking = level;
+  }
 
   reasoning(): Reasoning | undefined {
     return this.opened;
@@ -544,17 +626,42 @@ export class AntigravitySession implements ModelSession {
     let ownSignInLink: string | undefined;
     if (accountGeminiDir) {
       if (!hasAntigravityTokenFile(accountGeminiDir)) throw signedOut();
-      const crewHome = await this.crewHome();
-      const built = buildAgyFolderLaunch({
-        kind: "crewmate",
-        baseArgs: found.args,
-        geminiDir: accountGeminiDir,
-        crewHome,
-        env,
-      });
-      if (built.link) applyAntigravityLink(built.link);
-      launch = { command: found.command, args: built.args };
-      launchEnv = built.env;
+      if (this.seat) {
+        const seatHome = await this.prepareSeatHome();
+        const built = buildAgyFolderLaunch({
+          kind: "seat",
+          baseArgs: found.args,
+          geminiDir: accountGeminiDir,
+          seatHome,
+          seatAgent: ANTIGRAVITY_SEAT_AGENT,
+          env,
+        });
+        if (built.link) applyAntigravityLink(built.link);
+        launch = { command: found.command, args: built.args };
+        launchEnv = built.env;
+      } else {
+        const crewHome = await this.crewHome();
+        const built = buildAgyFolderLaunch({
+          kind: "crewmate",
+          baseArgs: found.args,
+          geminiDir: accountGeminiDir,
+          crewHome,
+          env,
+        });
+        if (built.link) applyAntigravityLink(built.link);
+        launch = { command: found.command, args: built.args };
+        launchEnv = built.env;
+      }
+    } else if (this.seat) {
+      const seatHome = await this.prepareSeatHome();
+      if (keepsOneAccount(ANTIGRAVITY_PROVIDER_ID)) {
+        linkAgyOwnSignIn(seatHome, env);
+        ownSignInLink = seatHome;
+      } else unlinkAntigravityToken(seatHome);
+      launch = {
+        ...found,
+        args: [...found.args, "--gemini-dir", seatHome, "--agent", ANTIGRAVITY_SEAT_AGENT],
+      };
     } else {
       const crewHome = await this.crewHome();
       // On agy's own sign-in: a link to an account folder from before, or a
@@ -598,7 +705,13 @@ export class AntigravitySession implements ModelSession {
       this.onExit(acp);
       if (ownSignInLink) releaseLink(ownSignInLink);
     });
-    this.startup = { acp, models: new Map(), levels: new Map() };
+    this.startup = {
+      acp,
+      models: new Map(),
+      levels: new Map(),
+      commands: new Map(),
+      worked: new Set(),
+    };
     try {
       return await this.handshake(acp);
     } catch (caught) {
@@ -638,23 +751,17 @@ export class AntigravitySession implements ModelSession {
     if (version && !versionAtLeast(version, AGY_OLDEST_SERVED)) {
       throw new Error(ANTIGRAVITY_WORDS.old);
     }
+    if (this.seat && !(version && versionAtLeast(version, AGY_SEAT_OLDEST))) {
+      throw new Error(ANTIGRAVITY_WORDS.oldSeat);
+    }
     const capabilities = isRecord(info.agentCapabilities) ? info.agentCapabilities : {};
     const mcp = isRecord(capabilities.mcpCapabilities) ? capabilities.mcpCapabilities : {};
-    // The installed program (1.5.6) advertises no MCP capabilities at all,
-    // yet reaches an HTTP tool server named in `session/new` and lists its
-    // tools before it answers. A program that says it serves HTTP is
-    // trusted; any other is held to that listing, its one observable sign.
     if (mcp.http === false) throw new Error(ANTIGRAVITY_WORDS.noTools);
     const advertised = mcp.http === true;
-    const address = await this.toolServer.start();
-    this.toolServer.takeListed();
-    // The app's tools reach the program's default agent as a server named
-    // in `session/new`, the protocol's own way in. The program (1.5.26 on)
-    // otherwise hides a server's tools behind its own `call_mcp_tool` and a
-    // schema file per tool, which a crewmate reads first, spending its calls;
-    // naming the server eager lists each tool by its own name, as before.
-    const mcpServers = [{ type: "http", ...address }];
-    const _meta = { antigravity: { eagerMcpServers: [address.name] } };
+    const address = this.seat ? undefined : await this.toolServer.start();
+    if (!this.seat) this.toolServer.takeListed();
+    const mcpServers = address ? [{ type: "http", ...address }] : [];
+    const _meta = address ? { antigravity: { eagerMcpServers: [address.name] } } : undefined;
     const cwd = this.spec.cwd;
     let opened: unknown;
     let sessionId: string | undefined;
@@ -677,7 +784,7 @@ export class AntigravitySession implements ModelSession {
         try {
           opened = await acp.request(
             method,
-            { sessionId: reopen, cwd, mcpServers, _meta },
+            { sessionId: reopen, cwd, mcpServers, ...(_meta ? { _meta } : {}) },
             this.openWaitMs,
             (result) => this.heardModel(acp, reopen, modelChoiceOf(result).current),
           );
@@ -700,7 +807,7 @@ export class AntigravitySession implements ModelSession {
     if (!sessionId) {
       opened = await acp.request(
         "session/new",
-        { cwd, mcpServers, _meta },
+        { cwd, mcpServers, ...(_meta ? { _meta } : {}) },
         this.openWaitMs,
         (result) => {
           if (isRecord(result) && typeof result.sessionId === "string") {
@@ -712,11 +819,13 @@ export class AntigravitySession implements ModelSession {
       if (!sessionId) throw new Error("Antigravity opened no conversation.");
       this.instructionsHeld = false;
     }
-    if (!advertised && !this.toolServer.takeListed()) {
+    if (this.seat) await this.openSeat(acp, sessionId);
+    else if (!advertised && !this.toolServer.takeListed()) {
       throw new Error(ANTIGRAVITY_WORDS.noTools);
     }
     const live: Live = { acp, sessionId };
     await this.chooseModel(live, opened);
+    if (this.seat && this.toolServer.refused) throw new Error(ANTIGRAVITY_WORDS.notIsolated);
     // No await from here to `this.live`: the model `chooseModel` confirmed is
     // the one the first prompt runs on.
     if (this.id !== sessionId || !this.record) {
@@ -731,6 +840,59 @@ export class AntigravitySession implements ModelSession {
     if (this.spec.shape.turns === "rolling") this.record.stamp(this.spec.shape.record.stamp);
     this.live = live;
     return live;
+  }
+
+  /**
+   * Establishes, before the seat sends any work, that the program runs the
+   * seat's custom agent and reached the app's tool server.
+   */
+  private async openSeat(acp: AcpConnection, sessionId: string): Promise<void> {
+    const startup = this.startup;
+    if (startup?.acp !== acp) throw new Error(acp.stoppedText());
+    if (!startup.commands.has(sessionId)) {
+      const heard = new Promise<void>((resolve) => {
+        startup.heard = (id) => {
+          if (id === sessionId) resolve();
+        };
+      });
+      const opening = acp
+        .request(
+          "session/prompt",
+          { sessionId, prompt: [{ type: "text", text: SEAT_OPENING }] },
+          this.openWaitMs,
+        )
+        .then(
+          (answer: unknown) => ({ answer }),
+          (caught: unknown) => ({ caught }),
+        );
+      await Promise.race([heard, opening]);
+      startup.heard = undefined;
+      acp.notify("session/cancel", { sessionId });
+      const ended = await opening;
+      if ("caught" in ended) {
+        const { caught } = ended;
+        if (caught instanceof AcpError && caught.code === ACP_AUTH_REQUIRED) throw signedOut();
+        if (!acp.alive) throw caught;
+        throw new Error(ANTIGRAVITY_WORDS.notIsolated);
+      }
+      const stop = isRecord(ended.answer) ? ended.answer.stopReason : undefined;
+      const usage = usageOf(ended.answer);
+      const used = [usage?.input, usage?.output, usage?.reasoning].some(
+        (count) => (count ?? 0) > 0,
+      );
+      if (stop !== "cancelled" || used || startup.worked.has(sessionId)) {
+        throw new Error(ANTIGRAVITY_WORDS.notIsolated);
+      }
+    }
+    const commands = startup.commands.get(sessionId);
+    if (
+      !commands?.length ||
+      commands.some((name) => !SEAT_COMMANDS.has(name)) ||
+      this.toolServer.refused
+    ) {
+      throw new Error(ANTIGRAVITY_WORDS.notIsolated);
+    }
+    if (!this.toolServer.takeListed()) throw new Error(ANTIGRAVITY_WORDS.noTools);
   }
 
   /** The model and the thinking level the conversation runs at, set once per attachment. */
@@ -795,7 +957,7 @@ export class AntigravitySession implements ModelSession {
     const choiceOfThinking = levels.get(live.sessionId);
     const thinking = openingThinking(
       choiceOfThinking,
-      this.spec.thinking.level,
+      this.wantedThinking ?? this.spec.thinking.level,
       this.spec.thinking.quick === true,
     );
     if (thinking.value !== undefined && choiceOfThinking) {
@@ -824,7 +986,24 @@ export class AntigravitySession implements ModelSession {
       );
     }
     this.opened = thinking.reasoning;
+    this.thinking = choiceOfThinking
+      ? { choice: choiceOfThinking, value: thinking.value }
+      : undefined;
     this.serve(chosen);
+  }
+
+  /** Sets the level the owner asked for this turn before its prompt goes out (`thinking.perTurn`). */
+  private async turnThinking(live: Live): Promise<void> {
+    const thinking = this.thinking;
+    if (!thinking || this.wantedThinking === undefined) return;
+    const value = openingThinking(thinking.choice, this.wantedThinking, false).value;
+    if (value === undefined || value === thinking.value) return;
+    await live.acp.request(
+      "session/set_config_option",
+      { sessionId: live.sessionId, configId: thinking.choice.configId, value },
+      this.openWaitMs,
+    );
+    thinking.value = value;
   }
 
   /** Hands the levels a full option list named for one model to the account's Models board. */
@@ -874,6 +1053,15 @@ export class AntigravitySession implements ModelSession {
     });
   }
 
+  private async prepareSeatHome(): Promise<string> {
+    const home = this.deps.seatHome;
+    if (!home) throw new Error(ANTIGRAVITY_WORDS.noOneShot);
+    const address = await this.toolServer.start();
+    this.toolServer.takeListed();
+    this.toolServer.hold(true);
+    return writeSeatHome(home, this.spec, address);
+  }
+
   /**
    * A crewmate's own folder for the program (`--gemini-dir`) with the hooks
    * that make it ask before every tool call (`crewHooks`).
@@ -887,12 +1075,39 @@ export class AntigravitySession implements ModelSession {
   private async answerRequest(method: string, params: unknown): Promise<unknown> {
     if (method === "session/request_permission" && isRecord(params)) {
       const options = Array.isArray(params.options) ? params.options.filter(isRecord) : [];
+      if (this.seat) {
+        const starting = this.startup !== undefined;
+        if (starting && typeof params.sessionId === "string") {
+          this.startup?.worked.add(params.sessionId);
+        }
+        if (starting || !this.seatAllows(isRecord(params.toolCall) ? params.toolCall : {})) {
+          if (!starting) void this.abort(ANTIGRAVITY_WORDS.notIsolated);
+          const no = options.find((option) => option.kind === "reject_once");
+          return no && typeof no.optionId === "string"
+            ? { outcome: { outcome: "selected", optionId: no.optionId } }
+            : { outcome: { outcome: "cancelled" } };
+        }
+        const pick =
+          options.find((option) => option.kind === "allow_once") ??
+          options.find((option) => option.kind === "allow_always");
+        return pick && typeof pick.optionId === "string"
+          ? { outcome: { outcome: "selected", optionId: pick.optionId } }
+          : { outcome: { outcome: "cancelled" } };
+      }
       // A command the program asks leave for is one the agent asked for,
       // whether or not it later reports the call.
       if (isRecord(params.toolCall)) this.noteShell(params.toolCall);
       return this.gate.answer(params.toolCall, options);
     }
     throw new AcpError(-32601, `Infinitary does not answer ${method}.`);
+  }
+
+  /** Whether a tool the program runs for the seat is one the seat was given. */
+  private seatAllows(call: Record<string, unknown>): boolean {
+    const name = typeof call.name === "string" ? call.name : "";
+    const prefix = `mcp_${CLAUDE_SEAT_TOOL_SERVER}_`;
+    if (name.startsWith(prefix)) return this.own.has(name.slice(prefix.length));
+    return SEAT_PROGRAM_TOOLS.has(name);
   }
 
   /**
@@ -947,6 +1162,18 @@ export class AntigravitySession implements ModelSession {
           // its answer: the levels belong to the model that list names.
           const named = modelChoiceOf(list).current;
           if (named) this.heardLevels(named, choice);
+        }
+        if (update.sessionUpdate === "available_commands_update") {
+          this.startup.commands.set(params.sessionId, commandNames(update.availableCommands));
+          this.startup.heard?.(params.sessionId);
+        } else if (
+          update.sessionUpdate === "agent_message_chunk" ||
+          update.sessionUpdate === "agent_thought_chunk" ||
+          update.sessionUpdate === "tool_call" ||
+          update.sessionUpdate === "tool_call_update"
+        ) {
+          this.startup.worked.add(params.sessionId);
+          this.startup.heard?.(params.sessionId);
         }
       }
       return;
@@ -1005,12 +1232,16 @@ export class AntigravitySession implements ModelSession {
         if (!turn.started.has(callId)) {
           // An update for a call the model never began is no answer to this prompt.
           if (update.sessionUpdate !== "tool_call") return;
+          if (this.seat && !this.seatAllows(update)) {
+            void this.abort(ANTIGRAVITY_WORDS.notIsolated);
+            return;
+          }
           this.read(turn);
           turn.started.add(callId);
-          this.gate.began(callId, update);
+          if (!this.seat) this.gate.began(callId, update);
           const toolName = toolNameOf(update, this.own);
           this.record.toolCall(callId, toolName, toolArgsOf(update));
-          this.noteShell(update);
+          if (!this.seat) this.noteShell(update);
           this.emit({ type: "tool_start", taskId, callId, toolName });
         }
         if (
@@ -1037,7 +1268,7 @@ export class AntigravitySession implements ModelSession {
           // The model's next request follows the tool's answer.
           this.emit({ type: "request_started" });
           turn.afterTool = true;
-          this.gate.ended(callId, result, () => this.turn === turn && this.abort());
+          if (!this.seat) this.gate.ended(callId, result, () => this.turn === turn && this.abort());
         }
         return;
       }
@@ -1108,22 +1339,34 @@ export class AntigravitySession implements ModelSession {
     let live: Live;
     try {
       live = await this.attach();
+      if (this.turn === turn && !turn.cancel) await this.turnThinking(live);
     } catch (caught) {
       this.fail(turn, caught);
       return;
     }
     if (!this.stillRuns(turn)) return;
+    if (this.seat && this.toolServer.refused) {
+      this.live = undefined;
+      void live.acp.close(500);
+      this.fail(turn, new Error(ANTIGRAVITY_WORDS.notIsolated));
+      return;
+    }
     const blocks: Record<string, unknown>[] = [];
     const lead = this.instructionsHeld ? undefined : await this.instructionsText();
     // The files are read off the main thread, so a stop can land meanwhile.
     if (!this.stillRuns(turn)) return;
     if (lead) blocks.push({ type: "text", text: lead });
-    blocks.push(...this.gate.words());
+    if (!this.seat) blocks.push(...this.gate.words());
     blocks.push(...promptBlocks(text, images));
     this.emit({ type: "request_started" });
     this.sayModel();
     turn.live = live;
-    if (await this.send(turn, live, blocks)) {
+    this.toolServer.hold(false);
+    const own = this.send(turn, live, blocks, { answered: false });
+    const queued = turn.queued;
+    turn.queued = [];
+    for (const steer of queued) this.sendSteer(turn, live, steer.text, steer.images);
+    if (await own) {
       if (lead) this.instructionsHeld = true;
     }
   }
@@ -1136,12 +1379,22 @@ export class AntigravitySession implements ModelSession {
     return false;
   }
 
-  /** Sends the turn's prompt and reads its answer: answers whether the program took it. */
+  private sendSteer(turn: Running, live: Live, text: string, images?: SessionImage[]): void {
+    this.record?.user(text, images);
+    void this.send(turn, live, promptBlocks(text, images), {
+      steer: { text, read: false },
+      answered: false,
+    });
+  }
+
+  /** Sends one of the turn's prompts and reads its answer: answers whether the program took it. */
   private async send(
     turn: Running,
     live: Live,
     blocks: Record<string, unknown>[],
+    sent: Sent,
   ): Promise<boolean> {
+    turn.sent.push(sent);
     let answer: unknown;
     try {
       answer = await live.acp.request("session/prompt", {
@@ -1149,7 +1402,9 @@ export class AntigravitySession implements ModelSession {
         prompt: blocks,
       });
     } catch (caught) {
+      sent.answered = true;
       if (this.turn !== turn) return false;
+      if (turn.sent.some((other) => !other.answered)) return false;
       if (!live.acp.alive) {
         this.finish(turn, { error: live.acp.stoppedText(), cut: cutOf(turn) });
         return false;
@@ -1161,11 +1416,17 @@ export class AntigravitySession implements ModelSession {
           return false;
         }
       }
-      this.fail(turn, caught);
+      const ended = turn.sent.findLast((other) => other.taken && usageOf(other.answer));
+      if (ended) this.settle(turn, ended.answer);
+      else this.fail(turn, caught);
       return false;
     }
+    sent.answered = true;
+    sent.taken = true;
+    sent.answer = answer;
     if (this.turn !== turn) return true;
-    turn.usage = usageOf(answer);
+    turn.usage = addedUsage(turn.usage, usageOf(answer));
+    if (turn.sent.slice(turn.sent.indexOf(sent) + 1).some((other) => !other.answered)) return true;
     const stop = isRecord(answer) ? answer.stopReason : undefined;
     if (stop === "end_turn" && turn.programError) {
       const cutOff = await this.spentUntil(turn);
@@ -1207,6 +1468,17 @@ export class AntigravitySession implements ModelSession {
     switch (stop) {
       case "end_turn":
         this.read(turn);
+        if (this.seat && !usageOf(answer)) {
+          this.finish(turn, {
+            error:
+              this.record?.openText().trim() ||
+              m.accountsAntigravityTurnLimit({ reason: m.accountsAntigravityTurnLimitUnknown() }),
+          });
+          return;
+        }
+        if (cutOf(turn) === undefined) {
+          for (const each of turn.sent) if (each.steer && each.taken) this.readSteer(each.steer);
+        }
         this.finish(turn, { usage });
         return;
       case "cancelled":
@@ -1264,6 +1536,10 @@ export class AntigravitySession implements ModelSession {
     const end = cut !== undefined ? { usage: ending.usage, cancelled: true, cut } : ending;
     this.turn = { kind: "idle" };
     this.deps.onTurn?.(false);
+    for (const sent of turn.sent)
+      if (sent.steer && !sent.steer.read) this.held.push(sent.steer.text);
+    for (const steer of turn.queued) this.held.push(steer.text);
+    turn.queued = [];
     const taskId = this.spec.owner;
     const text = this.record?.openText().trim() || undefined;
     const failure = end.cancelled ? end.cut : (end.error ?? end.cut);
@@ -1299,6 +1575,12 @@ export class AntigravitySession implements ModelSession {
     });
   }
 
+  private readSteer(steer: { text: string; read: boolean }): void {
+    if (steer.read) return;
+    steer.read = true;
+    this.emitRead(steer.text);
+  }
+
   private emitRead(text: string, at: { entry?: string; order?: string } = {}): void {
     this.emit({
       type: "input_read",
@@ -1318,6 +1600,7 @@ export class AntigravitySession implements ModelSession {
    */
   private instructionsText(): Promise<string | undefined> {
     return antigravityInstructionsText({
+      seat: this.seat,
       spec: this.spec,
       instructions: this.instructions,
       fieldGuide: this.fieldGuide,
@@ -1345,6 +1628,26 @@ export class AntigravitySession implements ModelSession {
   private emit(event: SessionEvent): void {
     for (const listener of this.listeners) listener(event);
   }
+}
+
+/** Two answers' usage added up; a prompt cut short by a steer reports none. */
+function addedUsage(sum: FmUsage | undefined, more: FmUsage | undefined): FmUsage | undefined {
+  if (!more) return sum;
+  if (!sum) return more;
+  const added: FmUsage = { ...sum };
+  for (const key of ["input", "output", "cacheRead", "cacheWrite", "reasoning"] as const) {
+    if (more[key] !== undefined) added[key] = (sum[key] ?? 0) + more[key];
+  }
+  return added;
+}
+
+/** The names a command list gives, or none when it is not a list of named commands. */
+function commandNames(list: unknown): string[] {
+  if (!Array.isArray(list)) return [];
+  const names = list.map((command) =>
+    isRecord(command) && typeof command.name === "string" ? command.name : undefined,
+  );
+  return names.every((name) => name !== undefined) ? (names as string[]) : [];
 }
 
 /** A turn's cut, read fresh: an abort can arrive while the turn awaits its answer. */

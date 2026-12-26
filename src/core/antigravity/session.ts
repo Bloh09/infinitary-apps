@@ -8,14 +8,19 @@ import {
 } from "../session/session";
 import {
   ANTIGRAVITY_CONTROL_PROFILE,
+  ANTIGRAVITY_CREW_PROFILE,
   ANTIGRAVITY_WORDS,
   AntigravitySession,
   type AntigravitySessionDeps,
 } from "./antigravitySession";
 
 export {
+  AGY_SEAT_OLDEST,
   ANTIGRAVITY_CONTROL_PROFILE,
+  ANTIGRAVITY_CREW_PROFILE,
   ANTIGRAVITY_MODEL_PROVIDER,
+  ANTIGRAVITY_SEAT_AGENT,
+  ANTIGRAVITY_TOOL_ANSWER_WHOLE,
   ANTIGRAVITY_WORDS,
 } from "./antigravitySession";
 
@@ -36,7 +41,9 @@ export function createAntigravitySessionFactory(deps: AntigravitySessionDeps): S
       if (spec.machine !== LOCAL_MACHINE_ID) {
         throw new Error(`An Antigravity session cannot run on machine ${spec.machine}.`);
       }
-      if (!admits(ANTIGRAVITY_CONTROL_PROFILE, spec.needs)) {
+      const seat = spec.builtins === "none";
+      const profile = seat ? ANTIGRAVITY_CONTROL_PROFILE : ANTIGRAVITY_CREW_PROFILE;
+      if (!admits(profile, spec.needs)) {
         throw new Error("An Antigravity session cannot steer the way this session needs.");
       }
       // The program's own tools cannot be fenced (`providerFencesReaders`), so
@@ -45,7 +52,7 @@ export function createAntigravitySessionFactory(deps: AntigravitySessionDeps): S
       // The program loads a working copy's own Antigravity skills itself and
       // offers no way to turn that off for a crewmate (docs/antigravity-client.md,
       // "Instructions"), so under the policy it starts no crewmate at all.
-      if (spec.noRepositorySkills)
+      if (!seat && spec.noRepositorySkills)
         throw new PolicyLocked("disableRepositorySkills", ANTIGRAVITY_WORDS.repositorySkillsOff);
       return AntigravitySession.open(spec, deps);
     },

@@ -39,7 +39,7 @@ export function startHomeSessionFactories({
   addBypassCard,
   resolveWorkSettings,
 }: {
-  paths: Pick<AppPaths, "piAgentDir">;
+  paths: Pick<AppPaths, "piAgentDir" | "firstmateAntigravityDir">;
   version: string;
   clock: SessionClock;
   jobs: Pick<JobManager, "run">;
@@ -92,7 +92,7 @@ export function startHomeSessionFactories({
         ...claudeReportingDeps(),
       }),
     ),
-    // Crewmates on the person's installed Antigravity (docs/antigravity-client.md).
-    antigravity: bounds.factory(antigravity.sessions(version, served)),
+    // Crewmates and first mate seat on the person's installed Antigravity.
+    antigravity: bounds.factory(antigravity.sessions(version, served, paths)),
   };
 }
