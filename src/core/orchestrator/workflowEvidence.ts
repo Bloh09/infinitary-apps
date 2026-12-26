@@ -25,7 +25,7 @@ import { evidenceDirectory, writeEvidenceFile } from "../tasks/evidenceFile";
 import { TaskService } from "../tasks/taskService";
 import { ArtifactFolderError, writeArtifact } from "../workspace/artifacts";
 import type { RepoRegistry } from "../workspace/repoRegistry";
-import { publicationRepo } from "./publicationRepo";
+import { publicationPlace, publicationRepo } from "./publicationRepo";
 import {
   failedRunJobs,
   RUN_WATCH_LIMIT,
@@ -449,7 +449,7 @@ export class WorkflowEvidenceService {
       cwd: task.worktreeDir,
       deviceId,
       forge,
-      project: `${repo.id} ${destination.origin ?? ""}`,
+      project: publicationPlace(task, repo),
       fork: forkWorkflows ? fork?.origin : undefined,
     };
   }
