@@ -634,7 +634,7 @@ export class TaskMoves {
     });
     // Another model of the provider it is on comes last: an account that
     // refused one model of its plan may refuse the next for the same reason.
-    if (asked.offRefused && preview && !preview.result.choice)
+    if (asked.offRefused && preview && !preview)
       preview = previewed({
         only: (model) =>
           servedProviderOf(model.provider) === from &&
