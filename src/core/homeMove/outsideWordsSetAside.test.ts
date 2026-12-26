@@ -32,6 +32,7 @@ import {
   type PlacedHome,
   setAsideEnded,
 } from "../placed/placedState";
+import { AppendLog } from "../storage/appendLog";
 import { openInMemoryDatabase } from "../storage/db";
 import { seedTask } from "../tasks/seedTask";
 import { TaskService } from "../tasks/taskService";
@@ -113,6 +114,7 @@ function home(computers: ReturnType<typeof computer>[] = []) {
   const paths = appPathsFor(join(scratchDir("infinitary-set-aside-home-"), "userData"));
   const clock = { now: READ_AT + DAY };
   const list = { known: true };
+  const looked = { up: () => {} };
   const placedHome = { paths, now: () => clock.now, devices: {} } as PlacedHome;
   const known = new Map<string, Placed>();
   const stayOf = (id: string) => tasks.placement.stayOf(id).stay;
@@ -166,7 +168,13 @@ function home(computers: ReturnType<typeof computer>[] = []) {
           knowsComputers: () => list.known,
         },
         () => clock.now,
-        NO_CLIENT,
+        {
+          ...NO_CLIENT,
+          currentSession: () => {
+            looked.up();
+            return null;
+          },
+        },
         tasks,
         { setAsideEnded: (ids) => setAsideEnded(ids, known, placedHome, stayOf, () => {}) },
       ),
@@ -187,6 +195,8 @@ function home(computers: ReturnType<typeof computer>[] = []) {
     clock,
     /** The list of computers, which nothing can read while it is not `known`. */
     list,
+    /** Its `up` runs whenever a pass looks up what is live here, as it does between writing a file's replacement and putting it in place. */
+    looked,
     /** The answers kept for a task, as whatever hears its computer opens them (`PlacedSessions`). */
     ledger: (id: string) => {
       const { stay, on } = tasks.placement.stayOf(id);
@@ -563,6 +573,30 @@ describe("Google and X content in the answers kept here for a conversation that 
       LISTED.callId,
       "mail-2",
     ]);
+  });
+
+  // docs/helper/kept-answers-off-the-main-thread.md: "A call still running then can add its answer
+  // while the pass reads that file or writes it again, and the next pass reads it".
+  it("goes from an answer added while the pass was writing its conversation's file again", async () => {
+    const at = await readThere("t-late");
+    at.goesOn(null);
+    at.ledger();
+    const [ended = ""] = at.answers();
+    at.clock.now = READ_AT + 30 * DAY;
+    const late = kept("mail-late", fenced(LATER_WORDS, at.clock.now));
+    at.looked.up = () => {
+      if (!readdirSync(dirname(ended)).some((name) => name.endsWith(".outside"))) return;
+      at.looked.up = () => {};
+      new AppendLog(ended).append([late]);
+    };
+    await at.tick();
+    expect(holding([ended], WORDS)).toEqual([false]);
+    expect(holding([ended], LATER_WORDS)).toEqual([true]);
+
+    at.clock.now += 60_000;
+    expect(await at.saved.deleteNow()).toEqual({ conversations: 1, waiting: 0 });
+    expect(at.holdingAny()).toEqual([]);
+    expect(holding([ended], LATER_WORDS)).toEqual([false]);
   });
 
   it("goes from a conversation on a computer that was taken off the list, once that list can be read", async () => {

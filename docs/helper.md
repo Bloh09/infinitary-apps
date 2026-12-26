@@ -1133,7 +1133,9 @@ A working copy, the shell and the personal set's kept copy stay as owns too, eac
 ## The home's side
 
 `PlacedSessions` (`src/core/placed/placedSessions.ts`) is the home's half, composed in `createServices` as `services.placed`; it reaches the computers only through `WorkDevices`, which the shell attaches to the connection (`docs/devices.md`).
-It is the one writer of a task's `crewmates/<task>/placed/` folder at the home, through its `PlacedLedger`.
+It writes a task's `crewmates/<task>/placed/` folder at the home through its `PlacedLedger`,
+and only `SetAsideWords` also writes there:
+it rewrites `calls.jsonl` once the task's computer has left the list (`docs/helper/kept-answers-off-the-main-thread.md`).
 Its parts sit beside it in `src/core/placed/`: what the crew reads of the computers (`CrewMachines`, `crewMachines.ts`), the work requests it answers (`PlacedRequests`, `placedRequests.ts`), the callbacks among them (`placedCallbacks.ts`), what it keeps of them (`PlacedLedger`, `placedLedger.ts`), this Mac's copy of a record there (`RecordCopy`, `recordCopy.ts`), each computer's own accounts (`PlacedAccounts`, `placedAccounts.ts`), what it keeps of each computer and task (`placedState.ts`), the opens it asks there (`PlacedOpens`, `placedOpens.ts`), the spec an open asks there (`placedSpecs.ts`), the close orders it sends (`PlacedCloses`, `placedCloses.ts`), and the clearing of words from outside there (`placedOutside.ts`).
 
 - **Where a task runs.**

@@ -49,7 +49,7 @@ const READ_FILE = "outside-words.json";
 /** Read since: the Claude client's own files, which a note kept before says nothing of. */
 const CLIENT_FILES_READ = "claude-client";
 
-/** A task folder or a first mate's record as a pass left it: its files' count, size and newest change, when the earliest words of each kind still in it were read, and the Claude sessions it left to their own pass. */
+/** A task folder or a first mate's record as a pass found it: its files' count, size and newest change before any was read, when the earliest words of each kind left in it were read, and the Claude sessions left to their own pass. */
 const folderReadSchema = z.object({
   files: z.number(),
   bytes: z.number(),
@@ -252,8 +252,8 @@ async function readFolder(
   const database = taskId === undefined ? join(dir, DATABASE_FILE) : undefined;
   const kept = await filesIn(dir);
   // The log beside a database holds its newest rows until the database is next closed.
-  const facts = async () => factsOf([...kept, ...(await standing(database))]);
-  const before = await facts();
+  // Taken before the read and kept as the note: a ledger can still add an answer while the folder is read or written again.
+  const before = await factsOf([...kept, ...(await standing(database))]);
   const until = new Map(due.kinds.map((kind) => [kind.label, kind.until]));
   if (
     last?.files === before.files &&
@@ -308,7 +308,7 @@ async function readFolder(
       );
     replaced += written.replaced;
   }
-  return { read: { ...(await facts()), left, spared }, changed: replaced > 0, unread };
+  return { read: { ...before, left, spared }, changed: replaced > 0, unread };
 }
 
 /** The database's file, and its write-ahead log while it has one. */
