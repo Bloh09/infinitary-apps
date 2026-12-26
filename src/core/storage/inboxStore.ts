@@ -110,7 +110,7 @@ export function inboxBackoffMs(failures: number): number {
  * task the first mate is told once; for the first mate its own card asks
  * the captain (docs/inbox.md, "Stuck at its provider").
  */
-export const STUCK_REFUSAL_LIMIT = 3;
+export const STUCK_REFUSAL_LIMIT = 4;
 /**
  * How many unexpected ends of the app in a row, with no turn answering
  * between, hold a task lane whose turn ran through them (INF-9988 part 6,
