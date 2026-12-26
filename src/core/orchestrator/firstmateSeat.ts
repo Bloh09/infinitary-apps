@@ -1636,6 +1636,7 @@ export class FirstmateSeat {
             this.refusedModels.has(refused, model.id) ||
             (account !== undefined && options.flagship?.modelHeld(account, model.id) === true),
         );
+    if (other) options.settings.setFirstmateModel(other);
     const name = (ref: { provider: string; id: string }) => options.modelName?.(ref) ?? ref.id;
     options.supervisor.cards.hostCards.addFirstmateRefusedCard({
       model: name(current),
