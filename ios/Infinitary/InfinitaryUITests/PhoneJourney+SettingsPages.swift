@@ -16,6 +16,82 @@ extension PhoneJourney {
     func testSettingsPages() async throws {
         try await launchFresh()
         try await join()
+        _ = try await home("panel-batches-seed")
+        let fixture = try await home("answer-note-fixture")
+        let title = try XCTUnwrap(fixture["title"] as? String)
+        app.terminate()
+        app.launchArguments = app.launchArguments.filter { !["-AppleLanguages", "(en)", "-AppleLocale", "en_US"].contains($0) }
+            + ["-AppleLanguages", "(ar)", "-AppleLocale", "ar"]
+        try await launchPhoneApp(app)
+        XCTAssertTrue(app.buttons["phone-settings"].waitForPresence(timeout: 20), app.debugDescription)
+        continueAfterFailure = true
+
+        tab("tasks")
+        try await Task.sleep(for: .seconds(3))
+        for group in app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'group-'")).allElementsBoundByIndex.map(\.identifier) {
+            let header = app.buttons[group]
+            if header.exists, header.isHittable, header.value as? String == "مطويّة" { tapOnPhone(header) }
+        }
+        try await Task.sleep(for: .seconds(1))
+        picture("ar-tasks")
+        print("ARABIC-TREE tasks \(app.debugDescription)")
+        app.swipeUp(velocity: .slow)
+        try await Task.sleep(for: .seconds(1))
+        picture("ar-tasks-lower")
+        let task = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'task-' AND hittable == true")).firstMatch
+        if task.waitForExistence(timeout: 5) {
+            tapOnPhone(task)
+            try await Task.sleep(for: .seconds(3))
+            picture("ar-task-opened")
+            print("ARABIC-TREE record \(app.debugDescription)")
+            let hide = app.buttons["close-record"]
+            if hide.exists { tapOnPhone(hide) }
+        }
+
+        tapOnPhone(app.buttons["phone-settings"], repeatDiscarded: false)
+        for name in ["intelligence", "projects"] {
+            let row = app.buttons["phone-settings-\(name)"]
+            guard row.waitForExistence(timeout: 20) else { continue }
+            tapOnPhone(row, repeatDiscarded: false)
+            let back = app.buttons["phone-settings-back"]
+            XCTAssertTrue(back.waitForPresence(timeout: 10), app.debugDescription)
+            try await Task.sleep(for: .seconds(2))
+            picture("ar-\(name)")
+            print("ARABIC-TREE \(name) \(app.debugDescription)")
+            app.swipeUp(velocity: .slow)
+            try await Task.sleep(for: .seconds(1))
+            picture("ar-\(name)-lower")
+            tapOnPhone(back, repeatDiscarded: false)
+            XCTAssertTrue(back.waitForAbsence(timeout: 10), app.debugDescription)
+        }
+        tapOnPhone(app.buttons["close-phone-settings"])
+
+        tab("home")
+        showCard(title)
+        let toggle = app.buttons["card-files-toggle"]
+        XCTAssertTrue(toggle.waitForPresence(timeout: 10), app.debugDescription)
+        reveal(toggle)
+        tapOnPhone(toggle)
+        let rows = app.otherElements.matching(identifier: "card-file-row")
+        XCTAssertTrue(rows.element(boundBy: 4).waitForPresence(timeout: 10), app.debugDescription)
+        _ = try await home("hold-card-action", body: #"{"channel":"inf:cards:file","from":1048576}"#)
+        for index in 0..<5 {
+            let line = rows.element(boundBy: index).staticTexts["card-file-line"]
+            guard line.label.contains("MB") else { continue }
+            let open = rows.element(boundBy: index).buttons["card-file-open"]
+            reveal(open); tapOnPhone(open)
+            break
+        }
+        _ = try await home("card-action-held")
+        try await Task.sleep(for: .seconds(2))
+        try await appearances("ar-card-files", showing: app.otherElements["card-files"])
+        print("ARABIC-TREE files \(app.debugDescription)")
+        _ = try await home("release-card-action")
+    }
+
+    func settingsPagesInEnglish() async throws {
+        try await launchFresh()
+        try await join()
         let start = try await home("settings-state", method: "GET")
         let rules = try XCTUnwrap(start["rules"] as? [String: [String: Any]])
         let morning = try XCTUnwrap(rules["morning"]?["id"] as? String), weekly = try XCTUnwrap(rules["weekly"]?["id"] as? String)
