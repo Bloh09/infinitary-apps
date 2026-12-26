@@ -883,7 +883,7 @@ export class InboxStore {
     const row = this.db
       .prepare(
         // i18n-exempt: SQL, never shown
-        "SELECT MAX(refusals) AS refusals FROM inbox WHERE recipient = ? AND escalated_at IS NULL AND refusal = ?",
+        "SELECT MAX(refusals) AS refusals FROM inbox WHERE recipient = ? AND escalated_at IS NULL AND ? IS NOT NULL",
       )
       .get(recipient, inboxContentHash(refusal)) as { refusals: number | null };
     return row.refusals ?? 0;

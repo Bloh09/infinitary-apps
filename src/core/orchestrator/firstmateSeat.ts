@@ -1651,7 +1651,7 @@ export class FirstmateSeat {
    * is gone.
    */
   private leaveRefusal(): void {
-    if (!this.options.inbox.stuck(FIRSTMATE_RECIPIENT)) return;
+    if (this.options.inbox.stuck(FIRSTMATE_RECIPIENT)) return;
     this.options.inbox.endOutage(FIRSTMATE_RECIPIENT);
     this.options.supervisor.cards.hostCards.withdrawHostCard(FIRSTMATE_FAILURE_CARD_ID, "moved");
   }

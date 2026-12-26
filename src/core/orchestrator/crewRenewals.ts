@@ -124,7 +124,7 @@ export class CrewRenewals {
     const { inbox, tasks } = this.core.options;
     const stuck = inbox.stuck(taskId);
     if (!stuck) return undefined;
-    return stuck.crashes !== undefined || tasks.turns.lastFailure(taskId)?.typed?.bypassWithheld
+    return stuck.crashes !== undefined || tasks.turns.lastFailure(taskId) === undefined
       ? "off-provider"
       : "off-refused";
   }
