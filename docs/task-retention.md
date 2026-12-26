@@ -256,7 +256,12 @@ While the choice is longer than a week and its time has not ended, the two momen
 Three things are never kept:
 - the app's own parts of the task folder (`APP_KEPT_PARTS`), which never move;
 - what the app derives there: the completions journal and its SQLite sidecars, the task browser's `browser.json`, `stops.json`, and the captain's words the merge question last read, `captain-words.json` with its `captain-words.json.next` (`NEVER_KEPT_PARTS`), which go at that moment as today;
-- words from outside: each hand-over file the outside-data ledger names is deleted and leaves the ledger, and `temp/answers/` goes, at the moment the folder would have gone, so no pass over words from outside has to reach the kept folder ("Words from outside" below).
+- words from outside:
+  each hand-over file the outside-data ledger names is deleted and leaves the ledger,
+  and `temp/answers/` goes,
+  at the moment the folder would have gone;
+  the pass over words from outside replaces those in the output of the Claude client's background commands,
+  which is kept ("Words from outside" below).
 
 The folder has one owner on every computer, `KeptFilesStore` (`src/core/tasks/keptFilesStore.ts`), the same code on the first mate's computer and on each computer that runs work.
 It keeps `kept-files/index.json`, each kept task's close, bytes and when the home's clock first kept them, so the Settings row and the expiry pass read one file; each task's `.kept.json` holds the same entry, so an unreadable index is rebuilt from them.
@@ -360,6 +365,7 @@ The Settings purge removes these files with the rest of the folder (next section
 A text past its limit is cut where it is shown to an agent, with a pointer to its whole copy in `overflow/` (`capWithOverflow` and `overflowFilePath` in `src/core/overflow.ts`):
 reports, command output, pasted text, message excerpts and plan cards.
 A saved conversation can name such a file at any age, so nothing but the crew status report pass above removes one outside a purge.
+Words from outside in one are replaced in place once due ("Words from outside" below).
 
 The Settings purge removes every file there (`removeOverflowFiles`), whatever wrote it, since it removes every task, message and conversation that names one.
 It lists them right after the first mate's reset, which drops every message sent until then, so a message sent later keeps its pasted text.
@@ -396,8 +402,18 @@ What an integration hands an agent from a kind that fences its words, Google's G
 Google keeps 30, the same as the Claude client's own sweep (`GOOGLE_DATA_KEPT`, the captain's INF-952 answer).
 Once they pass, a note, `[Google content deleted]`, takes the place of each passage (`[Gmail and Calendar content deleted]` in a passage an earlier version replaced), and the conversation stays (the captain's INF-952 answer: "Yes, replace the passage and keep the conversation").
 Delete Google content, in Settings → Integrations' Data section, does the same at once for Google's words read so far, and only Google's (`inf:retention:delete-outside` with the kind's label), and the captain can ask the first mate to delete one kind's, Google's or X's, or every kind's (`delete-outside` with its `kind`, or none for every kind); a home without the `x-integration` change offers one row that deletes every kind's.
-Removing Google from Settings → Integrations deletes at once Google's words read so far, and only Google's, since Google's user data policy keeps nothing a tool read once it is disconnected (`IntegrationsServiceOptions.deleteOutside`, by the kind's label).
-Its answer says how many conversations changed, how many are cleaned once their work pauses, and how many on each computer that runs work follow once it is back in reach or Infinitary there is updated (`elsewhere`).
+Removing Google from Settings → Integrations deletes at once Google's words read so far,
+and only Google's,
+since Infinitary takes a removal as the captain's request to delete (`IntegrationsServiceOptions.deleteOutside`,
+by the kind's label).
+Google's [Workspace API user data and developer policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy) asks an app to honor such requests,
+to explain how to make one,
+and to keep no permanent copies;
+it says nothing of a tool being disconnected and names no days.
+The delete's answer says how many conversations changed,
+how many are cleaned once their work pauses,
+and how many on each computer that runs work follow once it is back in reach or Infinitary there is updated (`elsewhere`),
+and that old copies stay until they are removed ("Old copies").
 
 X's words (`x-data`) follow the same clock under X's own label: 30 days (`X_DATA_KEPT_DAYS`, the captain's answer on the X plan), a note naming X content in their place, the Data section's own Delete X content row, shown while an X row is there, which deletes only X's words, and, when an X row is removed, a delete of X's words read so far, and only X's, which leaves Google's to their days ([Integrations](integrations.md#x)).
 
@@ -453,17 +469,79 @@ such as a set-aside folder's or that of a task whose computer is no longer on th
 since nothing finishes it there (`ScrubRule.noWriter`).
 A file that could not be read keeps its words while the conversation's other files go, and the conversation waits for a later sweep to read it again (`DueFound`).
 
-It reaches, on this computer:
+### The one list of live places
 
-- a crewmate's saved conversation: `crewmates/<taskId>/sessions/`, and the Claude client's transcript with the outputs it saved beside it, under `~/.claude/projects/` and under `projects/` in each Claude account's own folder, every copy a move between accounts left included;
-- the first mate's: `firstmate/sessions/`, `firstmate/claude/`, a retired `supervision/sessions/`, and the Claude client's own files for its sessions;
-- a rule's runs, their prompts and event summaries (`ScheduleStore.rewriteRuns`), and the first mate's messages that no turn was handed yet (`InboxStore.rewritePending`).
+Every place the crew uses now that keeps words or files from outside is named once, in `LIVE_PLACES` (`src/core/integrations/livePlaces.ts`).
+The pass at the end of the days, both deletes and a removal work from that list, on the first mate's computer and on each computer that runs work.
+A place no conversation keeps must be given a pass of its own, or the app does not compile (`OutsidePlaces`, `src/core/integrations/outsidePlaces.ts`).
+
+| Place | What it keeps | When its words go |
+| --- | --- | --- |
+| `crew-conversation` | A crewmate's saved conversation, `crewmates/<taskId>/sessions/`. | With its task's visit. |
+| `claude-transcript` | The Claude client's transcript and the outputs it saved beside it, under `projects/` in each login's own folder, every copy a move between accounts left included. | With the visit of the conversation it belongs to. |
+| `firstmate-conversation` | `firstmate/sessions/`, `firstmate/claude/` and a retired `supervision/sessions/`. | With the first mate's visit. |
+| `command-output`, `long-answer`, `client-output`, `kept-client-output` | The outputs saved apart from a conversation, below. | With its task's visit. |
+| `placed-answers`, `unanswered-events` | What the two computers of a placed task keep to answer each other. | With its task's visit, through the store that holds the file. |
+| `saved-file` | A file from outside in a task's hand-over folder. | Removed whole, by its name in the ledger. |
+| `overflow` | The long texts in the first mate's `overflow/`. | At most once an hour, or at once on a delete. |
+| `waiting-messages` | Every message no turn was handed yet, the first mate's and a crewmate's (`InboxStore.rewritePending`). | At the first sweep after its days, whatever else is due. |
+| `rule-runs` | A rule's runs, their prompts and event summaries (`ScheduleStore.rewriteRuns`). | At most once an hour, or at once on a delete. |
+| `timeline` | A task's lines, such as a steer or why a call sent nothing (`TaskEventStore.rewriteOutside`). | At most once an hour, or at once on a delete. |
+| `kept-asks` | The calls kept for the captain, with a place's own question and the outcome (`TaskDeliveries.rewriteOutsideAsks`). | At most once an hour, or at once on a delete. |
+| `panels` | What an integration told a personal panel ([Panels and plugins](ui-plugins.md)). | At the first sweep after its days, or at once on a delete. |
+| `antigravity-crew-store`, `antigravity-firstmate-store` | The Antigravity program's own store, whose words cannot be replaced one by one. | No pass reaches it yet. |
+
+`src/core/core.outsidePlaces.integration.test.ts` holds the list to the app.
+It plants made-up words through the Google and X stand-ins, uses them in every live flow, and searches the app's whole data folder, each table of its database and the Claude client's files.
+It fails on words in a place the list does not name, on words left after both deletes, and on words left once their days have passed.
+A new place that keeps such words is one entry in `LIVE_PLACES` and one flow in that test.
+
+A question a place asks on a card is kept once,
+in its ask;
+the card's saved body holds a line of the app's own where it stands,
+and only a card on its way to the captain's screens has the words put in (`withPlaceQuestion`,
+`src/core/orchestrator/placeQuestion.ts`).
+Once the question's words are due, the card says it is no longer kept.
+
+It also reaches the outputs saved apart from a conversation, which `taskWordFiles.ts` (`src/core/integrations/`) lists for every pass:
+
+- a task's own,
+  visited with its conversation:
+  a command's in `command-output/`,
+  a long tool answer's in `temp/answers/`,
+  and those of the Claude client's background commands in its scratch (`temp/claude-<uid>/<project>/<session>/tasks/`, or `temp/claude/...` on Windows),
+  there and in working files kept longer than a week;
+- the long texts in the first mate's `overflow/` folder (`OverflowWords`),
+  which name no conversation:
+  the first pass there reads every file,
+  and a later one,
+  at most once an hour or at once on a delete,
+  reads only a file written since or one with something now due,
+  as the ledger notes when the earliest words left in each file were read.
+
+An output is no conversation's own file, so replacing words in one lets go of no conversation.
+A running command may still write its output,
+so a file with something due that a command writes waits until that command ends,
+and its task is visited again on the next sweep (`JobManager.runningOutputs`).
+A text the captain pasted (`pasted-text-*`) is their own message, handed on by its fingerprint, so it stays as they sent it.
+A file a crewmate made, in its working copy or anywhere in its temporary folder, is never read.
+A pass before this one settled conversations without reading their outputs,
+so the first sweep, or a delete before it, visits once more each task that may still hold some,
+once for this computer and once for each computer that runs work,
+when it first lists `outside-words-in-outputs` (`OutsideReads.readOutputs`).
 
 The app's copy of a Claude transcript is rewritten the same way as the client's, so it stays a byte prefix of the original and keeps being copied.
 A reader that follows a file by its offset starts over when the file was replaced (`SessionFollower`, `SessionRecordStore`).
 
 A crewmate's conversation on a computer that runs work is replaced there, by that computer (`inf:session:delete-outside`, `PlacedSessions.deleteOutside`; [Helper](helper.md#words-from-outside)).
-That computer reads its record under `tasks/<taskId>/sessions/` and its own Claude client's files for it, only between turns and with nothing of its client's own running, and answers `waiting` otherwise.
+That computer reads its record under `tasks/<taskId>/sessions/`,
+its own Claude client's files for it and the same outputs saved apart from it,
+only between turns and with nothing of its client's own running,
+and answers `waiting` otherwise.
+It also replaces what waits there for the home to answer,
+a steer no turn read and the end of a finished background command's output,
+through the one writer of each file,
+so no event is lost and none of the words stays in memory (`SessionHostOutside`).
 A conversation open there is let go of before its files are written, so none of the words stays in its memory either.
 This Mac then opens it again, routed first, on a computer that can be asked to hold that open (`reattach-only-open.md`); an older one opens it again by itself from its files, so this Mac lets go of its own session for it before asking, and the next words open it through an ordinary open, checked as new.
 While an open of that conversation there is still unanswered,
@@ -481,6 +559,52 @@ The answers this Mac kept for that conversation's callbacks (`crewmates/<taskId>
 A computer out of reach or on another contract major is asked again on a later sweep: its own record, and this Mac's copy of it, keep the words until then, since this Mac's copy follows that record by where each file ends and can only take it whole once that computer has replaced them; the answers kept for its callbacks go at once.
 A computer no longer on the list has nothing more to copy, so this Mac's copy is replaced here, as a task of its own is.
 
+It does not reach what an agent wrote in its own words, such as a report, a card, a note or a file it made; those stay until the task is deleted.
+Nor does it reach copies outside the saved conversations: what the AI provider received, a backup, or an export.
+
+Where the words went is a ledger,
+`userData/integrations/outside-reads.json` (`OutsideReads`,
+0600):
+for each conversation,
+the hours in which it received fenced words,
+the time of the captain's last delete,
+and each kind's own last delete,
+made when a row of that kind was removed,
+which reaches that kind's words alone.
+`IntegrationsService` writes an hour there whenever it fences an answer or a rule's event summary for a reader.
+A sweep on the shared ticker, once a minute, reads only the conversations holding an hour that is now due, and only the files written since then, so it never walks every saved session.
+A conversation in a turn is never rewritten under its writer.
+The pass lets go of it between turns, so its next turn opens it from its files, and one that is working is noted to be visited again on the next sweep, whatever its files' age.
+The first mate keeps every conversation it had, so the pass lets go of its live conversation only when a due file is one the seat resumes from:
+the current Claude session's transcript, outputs and the app's copy, or the Pi session file.
+Due words in its earlier conversations are rewritten with the live one left open, and the log says which of the two happened (`[outside-data] firstmate: ...`).
+Until a visit finishes,
+the app keeps in memory which of the conversation's files a visit found nothing due in,
+each with its size,
+its change time and when the earliest words left in it were read (`ClearedFiles`):
+the next visit opens only a file that changed since,
+one whose words came due since,
+or one with something due.
+A file that could not be read is never among those, nor one whose cut last line a visit left to a writer it no longer has.
+A computer that runs work reads every file of a conversation at each visit, since its clock is its own, and a task that no longer exists is dropped from the ledger.
+`src/core/storage/outsideDataScrub.test.ts` holds the replacement over lines as Pi and the Claude client save them,
+`src/core/integrations/savedOutsideData.test.ts` holds the pass over a scratch userData with the Google stand-in,
+and `src/core/placed/placedOutside.test.ts` holds it over a crewmate on a computer that runs work,
+across the real connection.
+`src/core/homeMove/outsideWordsSetAside.test.ts` holds it, with the sign-ins, over the task folders set aside at the home and on a computer a first mate left.
+`src/core/homeMove/setAsideRecords.bounded.test.ts` holds it over a first mate's record set aside and the Claude client's files left beside it,
+on both kinds of computer,
+in every place such words are kept.
+
+### Old copies
+
+An old copy is a record the crew no longer works from:
+what a move or a join set aside,
+what a task that moved to another computer left behind on the first one,
+and freed space inside a database file until SQLite writes over it.
+It is no place of the list above, and it stays until it is removed itself: the notice before the sign-in, the answer of both deletes and the docs site say so.
+In what a move or a join set aside, words that are due are still replaced on the same clock, as the rest of this section says.
+
 What a move or a join set aside is read too, on this Mac and on each computer that runs work (`SetAsideEverywhere`, `src/core/homeMove/outsideWordsSetAsideHome.ts`).
 Under `moved-away/<move>/` the task folders are those in `crewmates/`,
 `made-since/crewmates/`,
@@ -491,7 +615,7 @@ the outputs saved apart from a conversation,
 and the files from outside in its hand-over folder.
 Those outputs are a command's in `command-output/`,
 a long tool answer's in `temp/answers/`,
-and those of the Claude client's background commands in its scratch (`temp/claude-<uid>/<project>/<session>/tasks/`).
+and those of the Claude client's background commands in its scratch (`temp/claude-<uid>/<project>/<session>/tasks/`, or `temp/claude/...` on Windows).
 A task that ran on another computer can also hold what its home never answered:
 a steer no turn read, in `outbox.jsonl`,
 and the end of a finished background command's output, in `jobs.json`.
@@ -548,33 +672,7 @@ A computer that does not list `set-aside-words` keeps those words until Infinita
 and one that only controls this Mac,
 or whose first mate ran by a command that ended for good,
 runs nothing that could remove them.
-
-It does not reach what an agent wrote in its own words, such as a report, a card, a note or a file it made; those stay until the task is deleted.
-Nor does it reach copies outside the saved conversations: what the AI provider received, a backup, or an export.
-Of what a move or a join set aside it does not reach the panels' stores, nor the conversations Antigravity keeps in its own store, which stay as they were.
-
-Where the words went is a ledger, `userData/integrations/outside-reads.json` (`OutsideReads`, 0600): for each conversation, the hours in which it received fenced words, the time of the captain's last delete, and each kind's own last delete, made when a row of that kind was removed, which reaches that kind's words alone.
-`IntegrationsService` writes an hour there whenever it fences an answer or a rule's event summary for a reader.
-A sweep on the shared ticker, once a minute, reads only the conversations holding an hour that is now due, and only the files written since then, so it never walks every saved session.
-A conversation in a turn is never rewritten under its writer.
-The pass lets go of it between turns, so its next turn opens it from its files, and one that is working is noted to be visited again on the next sweep, whatever its files' age.
-The first mate keeps every conversation it had, so the pass lets go of its live conversation only when a due file is one the seat resumes from:
-the current Claude session's transcript, outputs and the app's copy, or the Pi session file.
-Due words in its earlier conversations are rewritten with the live one left open, and the log says which of the two happened (`[outside-data] firstmate: ...`).
-Until a visit finishes,
-the app keeps in memory which of the conversation's files a visit found nothing due in,
-each with its size,
-its change time and when the earliest words left in it were read (`ClearedFiles`):
-the next visit opens only a file that changed since,
-one whose words came due since,
-or one with something due.
-A file that could not be read is never among those, nor one whose cut last line a visit left to a writer it no longer has.
-A computer that runs work reads every file of a conversation at each visit, since its clock is its own, and a task that no longer exists is dropped from the ledger.
-`src/core/storage/outsideDataScrub.test.ts` holds the replacement over lines as Pi and the Claude client save them, `src/core/integrations/savedOutsideData.test.ts` holds the pass over a scratch userData with the Google stand-in, and `src/core/placed/placedOutside.test.ts` holds it over a crewmate on a computer that runs work, across the real connection.
-`src/core/homeMove/outsideWordsSetAside.test.ts` holds it, with the sign-ins, over the task folders set aside at the home and on a computer a first mate left.
-`src/core/homeMove/setAsideRecords.bounded.test.ts` holds it over a first mate's record set aside and the Claude client's files left beside it,
-on both kinds of computer,
-in every place such words are kept.
+Of those folders it reaches neither the panels' stores nor the conversations Antigravity keeps in its own store, which stay as they were.
 
 ## Notes moved from AGENTS.md
 
